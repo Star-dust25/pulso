@@ -104,6 +104,8 @@ CSV_RES = os.path.join(CARPETA_DATOS, 'serie_reservorios.csv')
 LAG_MAXIMO = 12
 MIN_OBSERVACIONES = 24
 COBERTURA_MINIMA = 0.60          # fraccion del vaso visible bajo nubes
+COBERTURA_MINIMA_MONTES = 0.15   # fraccion minima visible del bosque seco
+COBERTURA_MINIMA_ANDES = 0.05    # fraccion minima visible del paramo
 ALFA = 0.05
 ALFA_BONFERRONI = ALFA / (LAG_MAXIMO + 1)
 
@@ -118,6 +120,19 @@ def cargar_series():
     """Une SST, vegetacion y reservorio en un DataFrame mensual."""
     sst = pd.read_csv(CSV_SST)
     veg = pd.read_csv(CSV_VEG)
+
+    # Descartar meses aun en curso o con subcobertura espacial severa en
+    # vegetacion (ej. una sola escena de borde a mitad de mes).
+    fechas_veg = pd.to_datetime(dict(year=veg.anio, month=veg.mes, day=1))
+    mes_abierto = (fechas_veg + pd.DateOffset(months=1)) > pd.Timestamp.today().normalize()
+    veg.loc[mes_abierto, ['ndmi_andes', 'msavi_montes']] = np.nan
+
+    if 'cobertura_montes' in veg.columns:
+        cob_m = pd.to_numeric(veg['cobertura_montes'], errors='coerce')
+        veg.loc[cob_m < COBERTURA_MINIMA_MONTES, 'msavi_montes'] = np.nan
+    if 'cobertura_andes' in veg.columns:
+        cob_a = pd.to_numeric(veg['cobertura_andes'], errors='coerce')
+        veg.loc[cob_a < COBERTURA_MINIMA_ANDES, 'ndmi_andes'] = np.nan
 
     df = pd.merge(sst, veg, on=['anio', 'mes'], how='outer')
 

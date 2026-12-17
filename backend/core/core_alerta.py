@@ -93,6 +93,16 @@ UMBRAL_MAGNITUD = 2.0          # C - pico minimo para escalar a Etapa 2
 
 # --- ETAPA 2: confirmacion territorial ---
 UMBRAL_MSAVI = 1.5             # desviaciones estandar
+COBERTURA_MINIMA_MONTES = 0.15 # fraccion minima libre de nubes sobre los
+                               # ~18,745 km2 de bosque seco. Evita que una
+                               # sola escena en un borde (ej. dic-2026: 1.9%)
+                               # pase por la media regional y dispare una
+                               # Alerta Roja falsa.
+MIN_ESCENAS_FALLBACK = 4       # respaldo solo si se lee un CSV antiguo sin
+                               # la columna 'cobertura_montes'.
+CLIM_VEG_INICIO = 2013         # ventana cerrada de referencia para media y
+CLIM_VEG_FIN = 2025            # desviacion estandar de z(MSAVI): evita que
+                               # anomalias futuras muevan los z historicos.
 
 ANIO_INICIO_MSAVI = 2013       # Landsat 8
 DIAS_EN_CURSO = 30             # margen para considerar un episodio abierto
@@ -169,25 +179,58 @@ def emitir_episodios(df):
 # ETAPA 2
 # ------------------------------------------------------------
 
-def serie_msavi():
+def serie_msavi(fecha_corte=None):
     """
-    z(MSAVI) del bosque seco, mes a mes.
+    z(MSAVI) del bosque seco, mes a mes, blindado contra tres sesgos:
 
-    NOTA: la climatologia y la desviacion estandar se calculan sobre TODA
-    la serie disponible, asi que anadir meses nuevos mueve ligeramente los
-    z historicos. Es una climatologia movil, no un error, pero implica que
-    las cifras citadas fuera del codigo deben releerse tras cada
-    actualizacion de datos.
+      1. SUBCOBERTURA ESPACIAL: descarta (NaN) meses donde menos del 15 % del
+         bosque seco (~18,745 km2) quedo visible sin nubes. En dic-2026, una
+         unica escena con 1.9 % de cobertura produjo MSAVI = 0.575 (+6.06 σ).
+      2. MES EN CURSO (INCOMPLETO): un compuesto mensual aun abierto no puede
+         confirmar la Etapa 2 ni disparar Alerta Roja. 'z_msavi' solo contiene
+         meses cerrados y con cobertura valida; si el mes en curso ya supera
+         la cobertura minima, queda separado en 'z_msavi_preliminar'.
+      3. DERIVA DEL HISTORICO: la climatologia mensual y la desviacion
+         estandar se fijan sobre años cerrados (2013-2025), de modo que los
+         episodios futuros no alteren retroactivamente 2015, 2017 ni 2023.
     """
     v = pd.read_csv(CSV_VEG)
     v['fecha'] = pd.to_datetime(dict(year=v.anio, month=v.mes, day=1))
     v = v.sort_values('fecha').set_index('fecha')
     v['msavi_montes'] = pd.to_numeric(v['msavi_montes'], errors='coerce')
+    v['n_escenas'] = pd.to_numeric(v['n_escenas'], errors='coerce').fillna(0).astype(int)
 
-    clim = v.groupby(v.index.month)['msavi_montes'].transform('mean')
-    anomalia = v['msavi_montes'] - clim
-    v['z_msavi'] = anomalia / anomalia.std()
-    return v[['z_msavi', 'n_escenas']]
+    if 'cobertura_montes' in v.columns:
+        v['cobertura_montes'] = pd.to_numeric(v['cobertura_montes'], errors='coerce')
+        tiene_col_cob = v['cobertura_montes'].notna()
+        cobertura_ok = np.where(
+            tiene_col_cob,
+            v['cobertura_montes'] >= COBERTURA_MINIMA_MONTES,
+            v['n_escenas'] >= MIN_ESCENAS_FALLBACK,
+        )
+        v['cobertura_ok'] = pd.Series(cobertura_ok, index=v.index, dtype=bool)
+    else:
+        v['cobertura_montes'] = np.nan
+        v['cobertura_ok'] = v['n_escenas'] >= MIN_ESCENAS_FALLBACK
+
+    hoy = (pd.Timestamp(fecha_corte).normalize()
+           if fecha_corte is not None
+           else pd.Timestamp.today().normalize())
+    # Un mes (YYYY-MM-01) esta cerrado cuando ya llego el dia 1 del mes siguiente.
+    v['mes_cerrado'] = (v.index + pd.DateOffset(months=1)) <= hoy
+
+    msavi_valido = v['msavi_montes'].where(v['cobertura_ok'], np.nan)
+
+    base = msavi_valido.loc[f'{CLIM_VEG_INICIO}-01-01':f'{CLIM_VEG_FIN}-12-01']
+    clim_mensual = base.groupby(base.index.month).mean()
+    std_base = (base - base.index.month.map(clim_mensual)).std()
+
+    z_todos = (msavi_valido - v.index.month.map(clim_mensual)) / std_base
+    v['z_msavi'] = z_todos.where(v['mes_cerrado'], np.nan)
+    v['z_msavi_preliminar'] = z_todos.where(~v['mes_cerrado'], np.nan)
+
+    return v[['z_msavi', 'z_msavi_preliminar', 'n_escenas',
+              'cobertura_montes', 'cobertura_ok', 'mes_cerrado']]
 
 
 _CACHE_SINPAD = {}
@@ -208,6 +251,14 @@ def evaluar_episodio(df, veg, inicio, fin, tope=None):
                       fin + pd.DateOffset(months=2), 'z_msavi'].dropna()
     z = ventana.max() if len(ventana) else np.nan
     mes_z = ventana.idxmax() if len(ventana) else None
+
+    # Primer mes que confirma Etapa 2 (>= UMBRAL_MSAVI) y fecha real en que
+    # ese compuesto mensual cierra (dia 1 del mes siguiente, sin data leakage).
+    confirmados = ventana[ventana >= UMBRAL_MSAVI]
+    mes_conf = confirmados.index[0] if len(confirmados) else None
+    z_conf = float(confirmados.iloc[0]) if len(confirmados) else np.nan
+    emision_etapa2 = (mes_conf + pd.DateOffset(months=1)
+                      if mes_conf is not None else None)
 
     tiene_etapa2 = inicio.year >= ANIO_INICIO_MSAVI and not np.isnan(z)
 
@@ -260,6 +311,8 @@ def evaluar_episodio(df, veg, inicio, fin, tope=None):
     return {
         'inicio': inicio, 'fin': fin, 'dias': (fin - inicio).days,
         'pico': pico, 'z_msavi': z, 'mes_z': mes_z,
+        'mes_confirmacion': mes_conf, 'z_confirmacion': z_conf,
+        'emision_etapa2': emision_etapa2,
         'alerta_roja': alerta_roja, 'desastre': desastre,
         'veredicto': veredicto,
         'damnificados': (detalle or {}).get('damni_pico_mes'),
@@ -479,13 +532,16 @@ def main():
 
         if not r['tiene_etapa2']:
             print('    ETAPA 2        : NO DISPONIBLE (Landsat 8 arranca en 2013)')
-        else:
-            d2 = (fecha - r['mes_z']).days
-            estado = 'CONFIRMA' if r['z_msavi'] >= UMBRAL_MSAVI else 'no confirma'
+        elif r['emision_etapa2'] is not None:
+            d2 = (fecha - r['emision_etapa2']).days
             cola = (f'-> {d2:+d} dias (ANTES del desastre)' if d2 > 0
                     else f'-> {d2:+d} dias (DESPUES: sin anticipacion)')
-            print(f'    ETAPA 2 {estado:<11}: {r["mes_z"]:%b-%Y}  '
-                  f'z={r["z_msavi"]:+.2f}  {cola}')
+            print(f'    ETAPA 2 CONFIRMA   : compuesto {r["mes_confirmacion"]:%b-%Y} '
+                  f'(cierra {r["emision_etapa2"]:%d-%b-%Y})  '
+                  f'z={r["z_confirmacion"]:+.2f}  {cola}')
+        else:
+            print(f'    ETAPA 2 no confirma: pico {r["mes_z"]:%b-%Y}  '
+                  f'z={r["z_msavi"]:+.2f}')
         print()
 
     # ---------- 3. Matriz de confusion ----------

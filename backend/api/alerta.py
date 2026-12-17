@@ -5,6 +5,7 @@ import pandas as pd
 from core.core_alerta import (
     cargar_diario, anomalia_diaria, emitir_episodios, serie_msavi,
     UMBRAL_PRECURSOR, UMBRAL_MSAVI, UMBRAL_MAGNITUD,
+    COBERTURA_MINIMA_MONTES,
 )
 
 router = APIRouter()
@@ -79,9 +80,30 @@ def get_estado():
     zs = veg['z_msavi'].dropna()
     z_act = zs.iloc[-1]
     mes_z = zs.index[-1]
+    cob_z = veg.loc[mes_z, 'cobertura_montes']
+    cobertura_msavi = None if pd.isna(cob_z) else round(float(cob_z), 3)
 
     etapa1_activa = bool(ultimo['etapa1'])
     etapa2_activa = bool(z_act >= UMBRAL_MSAVI)
+
+    # Estado informativo del mes calendario en curso (si existe en el CSV):
+    # nunca activa Etapa 2 hasta que el mes cierre y supere cobertura minima,
+    # pero explica por que 'fecha_msavi' apunta al ultimo mes cerrado valido.
+    mes_en_curso = None
+    abiertos = veg[~veg['mes_cerrado'] & (veg['n_escenas'] > 0)]
+    if not abiertos.empty:
+        f_ab = abiertos.index[-1]
+        fila_ab = abiertos.iloc[-1]
+        cob_ab = fila_ab['cobertura_montes']
+        z_pre = fila_ab['z_msavi_preliminar']
+        mes_en_curso = {
+            "mes": f_ab.strftime('%b-%Y'),
+            "n_escenas": int(fila_ab['n_escenas']),
+            "cobertura_montes": None if pd.isna(cob_ab) else round(float(cob_ab), 3),
+            "cobertura_minima": float(COBERTURA_MINIMA_MONTES),
+            "cobertura_ok": bool(fila_ab['cobertura_ok']),
+            "z_preliminar": None if pd.isna(z_pre) else round(float(z_pre), 2),
+        }
 
     # Ventana relativa al ultimo dato disponible, no a una fecha fija.
     inicio = df.index.max() - pd.Timedelta(days=VENTANA_GRAFICO_DIAS)
@@ -138,13 +160,14 @@ def get_estado():
         "umbral_magnitud": float(UMBRAL_MAGNITUD),
         "umbral_msavi": float(UMBRAL_MSAVI),
         "fecha_precursor": ultimo.name.strftime('%d-%b-%Y'),
-        # El compuesto MSAVI del mes EN CURSO se calcula con las escenas
-        # que haya hasta la fecha, asi que a mitad de mes es parcial. No se
-        # filtra (a diferencia de core_icen.py, que si descarta los meses
-        # con mpulso de 25 dias de OISST): la Etapa 2 se lee como tendencia
-        # mensual, no como un valor cerrado. Conviene saberlo si el mes que
-        # aparece aqui es el actual.
+        # 'fecha_msavi' reporta siempre el ultimo mes CERRADO y con cobertura
+        # espacial suficiente (>= 15 % del bosque seco libre de nubes). Los
+        # meses en curso o con una sola escena de borde quedan excluidos de la
+        # decision operativa y se informan aparte en 'mes_en_curso'.
         "fecha_msavi": mes_z.strftime('%b-%Y'),
+        "cobertura_msavi": cobertura_msavi,
+        "cobertura_minima_msavi": float(COBERTURA_MINIMA_MONTES),
+        "mes_en_curso": mes_en_curso,
         # La frescura del dato es parte del diagnostico, no un detalle
         # tecnico. El frontend debe mostrarla cuando en_vivo es False.
         "en_vivo": en_vivo,

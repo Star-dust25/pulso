@@ -179,7 +179,7 @@
         <ThresholdBar
           valor={data.precursor}
           minVal={-1.0}
-          maxVal={6.0}
+          maxVal={Math.max(6.0, Math.ceil(data.precursor + 1.0))}
           umbral={data.umbral_precursor}
           titulo="1. Precursor Oceánico"
           valorTexto="{data.precursor > 0 ? '+' : ''}{data.precursor.toFixed(
@@ -200,20 +200,20 @@
 
         <!-- Threshold 2: Confirmación Territorial -->
         <!--
-          maxVal=4.0 para que quepan los valores historicos: 2017 llego a 3.35
-          y 2023 a 3.69. Con el techo en 3.5 el segundo se saldria de escala.
+          maxVal base 4.0 (2017 llego a ~3.36 y 2023 a ~3.64), autoescalable
+          si un episodio extraordinario supera ese techo.
         -->
         <ThresholdBar
           valor={data.z_msavi}
           minVal={-1.5}
-          maxVal={4.0}
+          maxVal={Math.max(4.0, Math.ceil(data.z_msavi + 0.5))}
           umbral={data.umbral_msavi}
           titulo="2. Confirmación Territorial"
           valorTexto="{data.z_msavi > 0 ? '+' : ''}{data.z_msavi.toFixed(2)} σ"
           estadoActivo={data.etapa2_activa}
           estadoTexto={data.etapa2_activa ? "CONFIRMA" : "NO CONFIRMA"}
-          umbralTexto="Anomalía z(MSAVI) ≥ {data.umbral_msavi}"
-          fechaTexto={data.fecha_msavi}
+          umbralTexto="Anomalía z(MSAVI) ≥ {data.umbral_msavi} (mes cerrado, cob. ≥ {Math.round((data.cobertura_minima_msavi ?? 0.15) * 100)}%)"
+          fechaTexto="{data.fecha_msavi}{data.cobertura_msavi != null ? ` (${Math.round(data.cobertura_msavi * 100)}% área útil)` : ''}"
           fuenteTexto="NASA (Landsat 8)"
           state={data.etapa2_activa ? "alerta" : "normal"}
           theme="green"

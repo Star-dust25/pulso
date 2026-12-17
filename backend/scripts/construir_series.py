@@ -86,7 +86,8 @@ ANIO_FIN = date.today().year
 
 CAMPOS_SST = ['anio', 'mes', 'sst_nino12', 'anom_nino12',
               'sst_piura', 'anom_piura', 'n_dias_sst']
-CAMPOS_VEG = ['anio', 'mes', 'ndmi_andes', 'msavi_montes', 'n_escenas']
+CAMPOS_VEG = ['anio', 'mes', 'ndmi_andes', 'msavi_montes', 'n_escenas',
+              'cobertura_andes', 'cobertura_montes']
 
 
 def leer_filas(ruta):
@@ -143,7 +144,17 @@ def descargar_anio(anio, constructor, campos, intentos=3):
 
 def descargar(nombre, ruta, campos, anio_desde, constructor):
     filas = leer_filas(ruta)
-    hechos = {int(f['anio']) for f in filas}
+    # Un año cerrado solo cuenta como completo si ya incluye todas las
+    # columnas actuales del esquema (ej. cobertura_montes tras actualizar).
+    por_anio = {}
+    for f in filas:
+        por_anio.setdefault(int(f['anio']), []).append(f)
+    hechos = {
+        a for a, fs in por_anio.items()
+        if len(fs) >= 12 and all(all(c in f and f[c] != '' for c in campos
+                                     if c.startswith('cobertura_'))
+                                 for f in fs)
+    }
 
     # Años CERRADOS que faltan. El año en curso se trata aparte.
     pendientes = [a for a in range(anio_desde, ANIO_FIN) if a not in hechos]

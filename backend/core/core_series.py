@@ -220,10 +220,14 @@ def serie_vegetacion_anual(anio, geom_andes, geom_montes,
     para juzgar si esta bien cubierto. No filtrar por este campo creyendo
     que mide cobertura: no la mide.
 
-    Tampoco hay un minimo de pixeles validos por region. El compuesto usa
-    median() sobre lo que sobreviva a la mascara, asi que un mes con pocas
-    escenas despejadas produce un valor calculado sobre mpulso pixeles, sin
-    que nada lo señale. Es una limitacion conocida, no corregida.
+    COBERTURA ESPACIAL REAL ('cobertura_montes' y 'cobertura_andes')
+    ----------------------------------------------------------------
+    Para medir que fraccion del ecosistema fue realmente observada tras
+    enmascarar nubes y sombras, promediamos la mascara binaria (0 = nube o
+    fuera de barrido, 1 = pixel limpio) sobre la geometria de cada unidad
+    en la MISMA llamada a reduceRegion(). Asi un mes en curso con una sola
+    escena en un borde (ej. dic-2026: n_escenas=1, cobertura_montes=0.019)
+    queda identificado y puede descartarse antes de contaminar el Z-score.
     """
     meses = ee.List.sequence(1, 12)
     region_total = geom_andes.union(geom_montes, 1000)
@@ -237,15 +241,22 @@ def serie_vegetacion_anual(anio, geom_andes, geom_montes,
         n = col.size()
 
         # Si el mes esta vacio, generamos una imagen totalmente enmascarada
-        # para que reduceRegion devuelva null en vez de reventar.
+        # para que reduceRegion devuelva null en el indice y 0.0 en cobertura.
         vacio = ee.Image.constant([0, 0]).rename(['NDMI', 'MSAVI']).selfMask()
         img = ee.Image(ee.Algorithms.If(n.gt(0), col.median(), vacio))
 
-        v_andes = img.select('NDMI').reduceRegion(
+        bandas_andes = img.select('NDMI').addBands(
+            img.select('NDMI').mask().rename('cobertura_andes')
+        )
+        v_andes = bandas_andes.reduceRegion(
             reducer=ee.Reducer.mean(), geometry=geom_andes,
             scale=escala_andes, maxPixels=1e10, bestEffort=True, tileScale=4
         )
-        v_montes = img.select('MSAVI').reduceRegion(
+
+        bandas_montes = img.select('MSAVI').addBands(
+            img.select('MSAVI').mask().rename('cobertura_montes')
+        )
+        v_montes = bandas_montes.reduceRegion(
             reducer=ee.Reducer.mean(), geometry=geom_montes,
             scale=escala_montes, maxPixels=1e10, bestEffort=True, tileScale=4
         )
@@ -256,6 +267,8 @@ def serie_vegetacion_anual(anio, geom_andes, geom_montes,
             'ndmi_andes': v_andes.get('NDMI'),
             'msavi_montes': v_montes.get('MSAVI'),
             'n_escenas': n,
+            'cobertura_andes': v_andes.get('cobertura_andes'),
+            'cobertura_montes': v_montes.get('cobertura_montes'),
         })
 
     return ee.FeatureCollection(meses.map(por_mes))
