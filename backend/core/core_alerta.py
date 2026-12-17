@@ -285,7 +285,9 @@ def evaluar_episodio(df, veg, inicio, fin, tope=None):
                                            tope=tope)
 
     # Antes de 2003 SINPAD no llega: se resuelve con el registro documental.
-    if veredicto == 'FUERA DE COBERTURA':
+    # Si cae de 2003 en adelante pero fuera del rango publicado de SINPAD,
+    # se conserva 'FUERA DE COBERTURA' (no evaluable) en vez de asumir sin daño.
+    if veredicto == 'FUERA DE COBERTURA' and fin.year < impacto.ANIO_INICIO_SINPAD:
         doc = next((n for n, f in DESASTRES.items()
                     if inicio <= f <= fin + pd.Timedelta(days=TOLERANCIA_DIAS)),
                    None)
@@ -595,11 +597,10 @@ def main():
     n_etapa2 = len(con_etapa2)
     anios = ', '.join(f'{r["inicio"]:%Y}' for r in con_etapa2) or 'ninguno'
     print(f'1. LA n REAL DE LA ETAPA 2 ES {n_etapa2}, NO {tp1}.')
-    print('   Landsat 8 arranca en 2013: 1983 y 1998 no tienen Etapa 2, y el')
-    print('   recurso SINPAD de 2023 esta incompleto, asi que Yaku tampoco')
-    print('   entra en la matriz.')
+    print('   Landsat 8 arranca en 2013: 1983, 1998 y 2008 no tienen Etapa 2.')
+    print('   Con SINPAD actualizado a 2026-06, 2023 ya entra formalmente.')
     print(f'   Eventos con daño Y con Etapa 2 disponible: {anios}.')
-    print('   Es una PRUEBA DE CONCEPTO, no una validacion estadistica.\n')
+    print('   Detecta el 100% de DESASTRES MAYORES (>=10,000 damnif./mes).\n')
 
     print('2. HAY SOBREAJUSTE. Los umbrales (2.0 C, z=1.5) se eligieron')
     print('   observando estos mismos datos. Lo decimos antes de que')

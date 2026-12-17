@@ -8,7 +8,7 @@ from core.core_alerta import (
     UMBRAL_PRECURSOR, UMBRAL_MSAVI, UMBRAL_MAGNITUD,
     COBERTURA_MINIMA_MONTES,
 )
-from core import core_icen
+from core import core_icen, core_lag
 from core.core_subzonas import estado_subzonas
 
 CARPETA_BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +26,7 @@ cache_alerta = TTLCache(maxsize=1, ttl=1800)
 cache_msavi = TTLCache(maxsize=1, ttl=3600)
 cache_subzonas = TTLCache(maxsize=1, ttl=3600)
 cache_icen = TTLCache(maxsize=1, ttl=3600)
+cache_lag = TTLCache(maxsize=1, ttl=3600)
 
 # Ventana del grafico de evolucion, en dias, RELATIVA al ultimo dato.
 #
@@ -125,6 +126,16 @@ def get_subzonas():
 @router.get("/icen")
 def get_icen():
     return get_icen_data() or {"disponible": False}
+
+
+@cached(cache_lag)
+def get_acoplamiento_data():
+    return core_lag.resumen_acoplamiento()
+
+
+@router.get("/acoplamiento")
+def get_acoplamiento():
+    return get_acoplamiento_data()
 
 
 @router.get("/estado")

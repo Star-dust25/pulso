@@ -182,11 +182,18 @@ def impacto_en_ventana(sinpad, inicio, fin, margen_meses=2, tope=None):
 
 
 def anios_dudosos(sinpad, minimo=MINIMO_EMERGENCIAS_ANUALES):
-    """Años cuyo recurso publicado esta manifiestamente incompleto."""
+    """
+    Años cuyo recurso publicado esta manifiestamente incompleto:
+      - menos de 'minimo' emergencias hidrometeorologicas en todo el año, o
+      - menos de 12 meses publicados en el calendario (ej. semestre parcial).
+    """
     if sinpad is None:
         return set()
-    por_anio = sinpad.groupby(sinpad.index.year)['n'].sum()
-    return set(por_anio[por_anio < minimo].index)
+    por_anio_n = sinpad.groupby(sinpad.index.year)['n'].sum()
+    por_anio_meses = sinpad.groupby(sinpad.index.year)['n'].size()
+    pocos_eventos = set(por_anio_n[por_anio_n < minimo].index)
+    anio_parcial = set(por_anio_meses[por_anio_meses < 12].index)
+    return pocos_eventos | anio_parcial
 
 
 def veredicto(sinpad, inicio, fin, ultimo_dato=None, meses_en_curso=3,
