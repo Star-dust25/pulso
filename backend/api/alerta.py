@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 from cachetools import cached, TTLCache
+import os
 import pandas as pd
 
 from core.core_alerta import (
@@ -7,7 +8,12 @@ from core.core_alerta import (
     UMBRAL_PRECURSOR, UMBRAL_MSAVI, UMBRAL_MAGNITUD,
     COBERTURA_MINIMA_MONTES,
 )
+from core import core_icen
 from core.core_subzonas import estado_subzonas
+
+CARPETA_BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CSV_SST_MENSUAL = os.path.join(CARPETA_BACKEND, 'data', 'datos', 'serie_sst.csv')
+TXT_ICEN_OFICIAL = os.path.join(CARPETA_BACKEND, 'data', 'salidas', 'icen_oficial.txt')
 
 router = APIRouter()
 
@@ -19,6 +25,7 @@ router = APIRouter()
 cache_alerta = TTLCache(maxsize=1, ttl=1800)
 cache_msavi = TTLCache(maxsize=1, ttl=3600)
 cache_subzonas = TTLCache(maxsize=1, ttl=3600)
+cache_icen = TTLCache(maxsize=1, ttl=3600)
 
 # Ventana del grafico de evolucion, en dias, RELATIVA al ultimo dato.
 #
@@ -78,9 +85,46 @@ def get_subzonas_data():
     return estado_subzonas()
 
 
+@cached(cache_icen)
+def get_icen_data():
+    if not os.path.exists(CSV_SST_MENSUAL):
+        return None
+    recon = core_icen.construir_icen(CSV_SST_MENSUAL)
+    oficial = core_icen.leer_oficial(TXT_ICEN_OFICIAL)
+    sesgo = core_icen.estimar_sesgo(recon, oficial)
+    estado = core_icen.estado_actual(recon, oficial, sesgo)
+    if estado is None:
+        return None
+    validacion = core_icen.validar(recon, oficial)
+    return {
+        **estado,
+        "sesgo_ventana": {
+            "desde": sesgo.get("desde"),
+            "hasta": sesgo.get("hasta"),
+            "n": sesgo.get("n"),
+        },
+        "validacion": (
+            {
+                "r": round(validacion["r"], 4),
+                "n_total": validacion["n_total"],
+                "eam_corregido": round(validacion["con_correccion"]["eam"], 3),
+                "acierto_categoria": round(
+                    validacion["con_correccion"]["acierto_categoria"], 3
+                ),
+            }
+            if validacion else None
+        ),
+    }
+
+
 @router.get("/subzonas")
 def get_subzonas():
     return get_subzonas_data()
+
+
+@router.get("/icen")
+def get_icen():
+    return get_icen_data() or {"disponible": False}
 
 
 @router.get("/estado")
@@ -193,4 +237,5 @@ def get_estado():
         # (mes no observado), no un cero.
         "msavi_mensual": msavi_mensual,
         "subzonas": get_subzonas_data(),
+        "icen": get_icen_data(),
     }

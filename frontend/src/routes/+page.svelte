@@ -6,6 +6,7 @@
   import EvolutionChart from "$lib/components/EvolutionChart.svelte";
   import MsaviBarChart from "$lib/components/MsaviBarChart.svelte";
   import SubzonesPanel from "$lib/components/SubzonesPanel.svelte";
+  import IcenOperationalPanel from "$lib/components/IcenOperationalPanel.svelte";
   import UpdateModal from "$lib/components/UpdateModal.svelte";
   import SubscribeAlerts from "$lib/components/SubscribeAlerts.svelte";
   import { fade } from "svelte/transition";
@@ -234,6 +235,22 @@
           ]}
         >
           <SubzonesPanel subzonas={data.subzonas} />
+        </DashboardContainer>
+      </div>
+    {/if}
+
+    {#if data.icen}
+      <div class="mt-12">
+        <DashboardContainer
+          titulo="Índice Costero El Niño (ICEN Operativo)"
+          subtitulo="Estimación anticipada de la media móvil trimestral en Niño 1+2 corregida por deriva OISST–ERSST, contrastada contra el último boletín oficial del IGP."
+          tourSteps={[
+            { element: '#icen-valor-box', popover: { title: 'ICEN Corregido por Sesgo', description: 'Media móvil retrasada de 3 meses completos (≥ 25 días observados), calibrada y clasificada según la Nota Técnica ENFEN 01-2024.' } },
+            { element: '#icen-igp-box', popover: { title: 'Adelanto Editorial', description: 'El IGP publica el ICEN oficial con 1 a 2 meses de latencia. PULSO anticipa la magnitud con meses cerrados de OISST.' } },
+            { element: '#icen-calibracion-box', popover: { title: 'Transparencia de Calibración', description: 'Muestra el valor satelital crudo y el ajuste de sesgo móvil de 10 años aplicado para alinearlo con ERSST v5.' } }
+          ]}
+        >
+          <IcenOperationalPanel icen={data.icen} />
         </DashboardContainer>
       </div>
     {/if}

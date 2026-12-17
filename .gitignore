@@ -41,10 +41,16 @@ frontend/build/
 frontend/.env
 frontend/.env.local
 
+# --- Bases locales privadas (no versionar correos de usuarios) ---
+*.db
+*.sqlite
+*.sqlite3
+
 # --- Datos generados que SI se versionan ---
 # El workflow diario commitea estos archivos; si estuvieran ignorados,
 # `git add` no haria nada y el cron figuraria en verde sin publicar nada.
 !backend/data/salidas/mapas/indice.json
+!backend/data/salidas/estado_notificacion.json
 !backend/data/alertas.json
 
 # --- Scratch ---

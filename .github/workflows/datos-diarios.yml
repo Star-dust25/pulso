@@ -34,6 +34,9 @@ jobs:
       - name: Regenerar los datos
         env:
           GEE_SERVICE_ACCOUNT: ${{ secrets.GEE_SERVICE_ACCOUNT }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          PULSO_PUBLIC_URL: ${{ secrets.PULSO_PUBLIC_URL }}
           PYTHONPATH: ${{ github.workspace }}/backend
         working-directory: backend
         run: |
@@ -45,6 +48,7 @@ jobs:
           python scripts/backtest_fen.py
           python scripts/validar_icen.py --refrescar
           python -c "from core import core_alerta; core_alerta.main()"
+          python scripts/alerta_correo.py || true
           
           # Copiar figuras a la carpeta de mapas que lee el frontend
           cp data/salidas/3_validacion_icen.png data/salidas/mapas/ || true
