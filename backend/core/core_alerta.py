@@ -350,38 +350,33 @@ def evaluar_episodio(df, veg, inicio, fin, tope=None):
 # GRAFICOS
 # ------------------------------------------------------------
 
-def graficar(df, veg):
-    try:
-        import matplotlib
-        matplotlib.use('Agg')
-        import matplotlib.pyplot as plt
-        import matplotlib.dates as mdates
-    except ImportError:
-        print('\n[AVISO] matplotlib no instalado. Sin graficos.')
-        return
+def _dibujar_lamina_comparativa(df, veg, casos, suptitulo, nombre_archivo,
+                                ymax_sst=None, ymax_veg=None):
+    import shutil
+    import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
 
-    os.makedirs(CARPETA_SALIDA, exist_ok=True)
     AZUL, ROJO, NARANJA, GRIS = '#1f3a5f', '#c0392b', '#e67e22', '#95a5a6'
-
-    # ===== LAMINA CENTRAL: 2015-16 vs 2017 =====
-    # Ventanas IGUALADAS a 15 meses para que la comparacion sea justa.
-    #
-    # ATENCION: los picos y las cifras de damnificados de los rotulos estan
-    # ESCRITOS A MANO. Si se regeneran las series hay que releerlos de la
-    # salida de main() y actualizarlos aqui, o el grafico dira una cosa y
-    # el terminal otra.
     fig, ejes = plt.subplots(2, 2, figsize=(15, 8), sharey='row')
 
-    casos = [
-        ('2015-02', '2016-05', 'EL NIÑO 2015-16 ("Godzilla")',
-         'Mar MAS caliente: pico +2.51 °C  →  peor mes 5,788 damnificados',
-         None, 'DAÑO MENOR'),
-        ('2016-07', '2017-10', 'NIÑO COSTERO 2017',
-         'Mar MENOS caliente: pico +2.03 °C  →  peor mes 72,965 damnificados',
-         DESASTRES['Niño costero 2017'], 'EL BOSQUE CONFIRMA'),
-    ]
+    # Calcular limites comunes limpios si no se fuerzan
+    if ymax_sst is None:
+        picos = [df.loc[c['ini']:c['fin'], 'anomalia'].max() for c in casos]
+        ymax_sst = max(3.0, float(np.nanmax(picos)) * 1.08)
+    if ymax_veg is None:
+        zmaxs = [veg.loc[c['ini']:c['fin'], 'z_msavi'].max() for c in casos]
+        zmax_val = float(np.nanmax(zmaxs)) if not all(np.isnan(zmaxs)) else 3.5
+        ymax_veg = max(3.6, zmax_val * 1.12)
 
-    for col, (ini, fin, titulo, sub, desastre, veredicto) in enumerate(casos):
+    for col, caso in enumerate(casos):
+        ini, fin = caso['ini'], caso['fin']
+        titulo, sub = caso['titulo'], caso['sub']
+        desastre = caso.get('desastre')
+        etiqueta_desastre = caso.get('etiqueta_desastre', ' DESASTRE')
+        veredicto = caso['veredicto']
+        es_alerta = caso.get('es_alerta', desastre is not None)
+        sin_landsat = caso.get('sin_landsat', False)
+
         # --- Panel superior: ETAPA 1 ---
         ax = ejes[0][col]
         z = df.loc[ini:fin]
@@ -394,11 +389,12 @@ def graficar(df, veg):
         ax.axhline(UMBRAL_MAGNITUD, ls=':', lw=1.3, color=ROJO,
                    label=f'Umbral magnitud (+{UMBRAL_MAGNITUD})' if col == 0 else None)
         ax.axhline(0, lw=0.6, color='gray')
+        ax.set_ylim(-1.4, ymax_sst)
         if desastre is not None:
             ax.axvline(desastre, color=ROJO, lw=2.6)
-            ax.text(desastre, ax.get_ylim()[1] * 0.92, ' DESBORDE\n 27-mar',
+            ax.text(desastre, ymax_sst * 0.93, etiqueta_desastre,
                     color=ROJO, fontsize=8.5, fontweight='bold', va='top')
-        ax.set_title(f'{titulo}\n{sub}', fontsize=11, loc='left',
+        ax.set_title(f'{titulo}\n{sub}', fontsize=10.8, loc='left',
                      fontweight='bold')
         if col == 0:
             ax.set_ylabel('ETAPA 1\nAnomalia SST (°C)', fontsize=10)
@@ -409,18 +405,35 @@ def graficar(df, veg):
         # --- Panel inferior: ETAPA 2 ---
         ax = ejes[1][col]
         zv = veg.loc[ini:fin, 'z_msavi'].dropna()
-        colores = [ROJO if x >= UMBRAL_MSAVI else GRIS for x in zv]
-        ax.bar(zv.index, zv.values, width=22, color=colores)
-        ax.axhline(UMBRAL_MSAVI, ls='--', lw=1.3, color=ROJO,
-                   label=f'Umbral confirmacion (z={UMBRAL_MSAVI})'
-                   if col == 0 else None)
-        ax.axhline(0, lw=0.6, color='gray')
-        if desastre is not None:
-            ax.axvline(desastre, color=ROJO, lw=2.6)
+        ax.set_ylim(-2.4, ymax_veg)
+        if sin_landsat:
+            ax.set_xlim(z.index[0], z.index[-1])
+            ax.axhline(UMBRAL_MSAVI, ls='--', lw=1.3, color=ROJO,
+                       label=f'Umbral confirmacion (z={UMBRAL_MSAVI})'
+                       if col == 0 else None)
+            ax.axhline(0, lw=0.6, color='gray')
+            if desastre is not None:
+                ax.axvline(desastre, color=ROJO, lw=2.6)
+            ax.text(0.5, 0.45,
+                    'Sin cobertura Landsat 30 m en Piura antes de 1985\n'
+                    '(Landsat 5 TM inicia capturas regionales en 1985)',
+                    transform=ax.transAxes, ha='center', va='center',
+                    fontsize=9.5, color='#5d6d7e', style='italic',
+                    bbox=dict(boxstyle='round,pad=0.5', fc='#f8f9f9',
+                              ec='#d5dbdb', lw=1.0))
+        else:
+            colores = [ROJO if x >= UMBRAL_MSAVI else GRIS for x in zv]
+            ax.bar(zv.index, zv.values, width=22, color=colores)
+            ax.axhline(UMBRAL_MSAVI, ls='--', lw=1.3, color=ROJO,
+                       label=f'Umbral confirmacion (z={UMBRAL_MSAVI})'
+                       if col == 0 else None)
+            ax.axhline(0, lw=0.6, color='gray')
+            if desastre is not None:
+                ax.axvline(desastre, color=ROJO, lw=2.6)
 
-        color_v = ROJO if desastre is not None else '#7f8c8d'
+        color_v = ROJO if es_alerta else '#7f8c8d'
         ax.text(0.98, 0.94, veredicto, transform=ax.transAxes,
-                ha='right', va='top', fontsize=11, fontweight='bold',
+                ha='right', va='top', fontsize=10.5, fontweight='bold',
                 color=color_v,
                 bbox=dict(boxstyle='round,pad=0.4', fc='white',
                           ec=color_v, lw=1.2))
@@ -431,14 +444,124 @@ def graficar(df, veg):
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%b-%y'))
         ax.grid(alpha=0.2)
 
-    fig.suptitle('POR QUE LA ANOMALIA OCEANICA NO BASTA\n'
-                 'El mar grito mas fuerte en 2015 y su peor mes de daño fue '
-                 '12 veces menor (registro SINPAD - INDECI).',
-                 fontsize=13.5, fontweight='bold', x=0.01, ha='left')
+    fig.suptitle(suptitulo, fontsize=13.5, fontweight='bold', x=0.01, ha='left')
     fig.tight_layout(rect=[0, 0, 1, 0.93])
-    fig.savefig(os.path.join(CARPETA_SALIDA, '5_dos_etapas_2015_vs_2017.png'),
-                dpi=160)
+
+    ruta_salida = os.path.join(CARPETA_SALIDA, nombre_archivo)
+    fig.savefig(ruta_salida, dpi=160)
     plt.close(fig)
+
+    carpeta_mapas = os.path.join(CARPETA_SALIDA, 'mapas')
+    if os.path.isdir(carpeta_mapas):
+        shutil.copy2(ruta_salida, os.path.join(carpeta_mapas, nombre_archivo))
+    return ruta_salida
+
+
+def graficar(df, veg):
+    try:
+        import matplotlib
+        matplotlib.use('Agg')
+        import matplotlib.pyplot as plt
+    except ImportError:
+        print('\n[AVISO] matplotlib no instalado. Sin graficos.')
+        return
+
+    os.makedirs(CARPETA_SALIDA, exist_ok=True)
+    AZUL, ROJO, NARANJA, GRIS = '#1f3a5f', '#c0392b', '#e67e22', '#95a5a6'
+
+    # ===== LAMINA 1: 2015-16 vs 2017 (Contraste dosis-respuesta) =====
+    _dibujar_lamina_comparativa(
+        df, veg,
+        casos=[
+            {
+                'ini': '2015-02', 'fin': '2016-05',
+                'titulo': 'EL NIÑO 2015-16 ("Godzilla")',
+                'sub': 'Mar MAS caliente: pico +2.51 °C  →  peor mes 5,788 damnificados',
+                'desastre': None,
+                'veredicto': 'DAÑO MENOR',
+                'es_alerta': False,
+            },
+            {
+                'ini': '2016-07', 'fin': '2017-10',
+                'titulo': 'NIÑO COSTERO 2017',
+                'sub': 'Mar MENOS caliente: pico +2.03 °C  →  peor mes 72,965 damnificados',
+                'desastre': DESASTRES['Niño costero 2017'],
+                'etiqueta_desastre': ' DESBORDE\n 27-mar',
+                'veredicto': 'EL BOSQUE CONFIRMA',
+                'es_alerta': True,
+            },
+        ],
+        suptitulo=(
+            'POR QUE LA ANOMALIA OCEANICA NO BASTA\n'
+            'El mar grito mas fuerte en 2015 y su peor mes de daño fue '
+            '12 veces menor (registro SINPAD - INDECI).'
+        ),
+        nombre_archivo='5_dos_etapas_2015_vs_2017.png',
+        ymax_sst=2.95,
+        ymax_veg=3.65,
+    )
+
+    # ===== LAMINA 2: Mega-Niño 1997-98 vs Yaku / Niño Costero 2023-24 =====
+    _dibujar_lamina_comparativa(
+        df, veg,
+        casos=[
+            {
+                'ini': '1997-04', 'fin': '1998-07',
+                'titulo': 'MEGA-NIÑO 1997-98 (Landsat 5 TM + 7 ETM+)',
+                'sub': 'Pico SST +3.82 °C  →  Etapa 2 confirma +28 dias antes (ene-98, z=+4.29)',
+                'desastre': DESASTRES['FEN 1997-98'],
+                'etiqueta_desastre': ' DESASTRE\n 01-mar',
+                'veredicto': 'CONFIRMA (+28 DIAS)',
+                'es_alerta': True,
+            },
+            {
+                'ini': '2023-01', 'fin': '2024-04',
+                'titulo': 'CICLON YAKU Y EL NIÑO COSTERO 2023-24 (Landsat 8-9)',
+                'sub': 'Pico SST +3.32 °C  →  15,110 damnificados/mes (tardio ante Yaku, confirma FEN)',
+                'desastre': DESASTRES['Ciclon Yaku 2023'],
+                'etiqueta_desastre': ' YAKU\n 15-mar',
+                'veredicto': 'CONFIRMA FEN 2023-24',
+                'es_alerta': True,
+            },
+        ],
+        suptitulo=(
+            'VALIDACION MULTI-EVENTO (1997-98 Y 2023-24)\n'
+            'Landsat 5-7 anticipo 1998 con +28 dias (z=+4.29); en 2023-24 '
+            'confirmo El Niño Costero tras el golpe subito de Yaku.'
+        ),
+        nombre_archivo='7_dos_etapas_1997_vs_2023.png',
+    )
+
+    # ===== LAMINA 3: FEN 1982-83 vs Falsa Alarma Oceanica 2006-07 =====
+    _dibujar_lamina_comparativa(
+        df, veg,
+        casos=[
+            {
+                'ini': '1982-08', 'fin': '1983-11',
+                'titulo': 'MEGA-NIÑO 1982-83 (Solo Etapa 1 OISST)',
+                'sub': 'Pico SST +4.23 °C (+244 dias antes)  →  previo a Landsat 5 en Piura',
+                'desastre': DESASTRES['FEN 1982-83'],
+                'etiqueta_desastre': ' DESASTRE\n 01-may',
+                'veredicto': 'ETAPA 1 (+244 DIAS)',
+                'es_alerta': True,
+                'sin_landsat': True,
+            },
+            {
+                'ini': '2006-06', 'fin': '2007-09',
+                'titulo': 'CALENTAMIENTO OCEANICO 2006-07 (Landsat 5-7)',
+                'sub': '176 dias en alerta marina (pico +1.62 °C)  →  sin desastre en Piura',
+                'desastre': None,
+                'veredicto': 'FALSA ALARMA FILTRADA',
+                'es_alerta': False,
+            },
+        ],
+        suptitulo=(
+            'ALCANCE HISTORICO DESDE 1982 Y FILTRO DE FALSAS ALARMAS\n'
+            '1982-83 muestra el precursor marino (+244 d); desde 1985 el bosque '
+            'seco filtra 25 calentamientos sin impacto.'
+        ),
+        nombre_archivo='8_dos_etapas_1983_vs_2006.png',
+    )
 
     # ===== ESTADO ACTUAL =====
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(13, 7), sharex=True)

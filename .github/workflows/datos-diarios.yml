@@ -53,6 +53,8 @@ jobs:
           # Copiar figuras a la carpeta de mapas que lee el frontend
           cp data/salidas/3_validacion_icen.png data/salidas/mapas/ || true
           cp data/salidas/5_dos_etapas_2015_vs_2017.png data/salidas/mapas/ || true
+          cp data/salidas/7_dos_etapas_1997_vs_2023.png data/salidas/mapas/ || true
+          cp data/salidas/8_dos_etapas_1983_vs_2006.png data/salidas/mapas/ || true
 
       - name: Commitear si algo cambio
         run: |

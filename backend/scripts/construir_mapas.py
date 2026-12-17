@@ -70,7 +70,8 @@ from config.config_ecosistemas import (
     ESCALA_ANDES, ESCALA_MONTES, TOLERANCIA_SIMPLIFICACION,
 )
 from core.core_series import (
-    COL_OISST, FACTOR_ESCALA_OISST, coleccion_landsat_limpia,
+    COL_OISST, FACTOR_ESCALA_OISST,
+    coleccion_landsat_limpia, coleccion_landsat_tm_limpia,
     geometria_ecosistema,
 )
 
@@ -109,8 +110,11 @@ def periodos(hoy=None):
         'actual_2026': (hoy - timedelta(days=VENTANA_MAR),
                         hoy - timedelta(days=1),
                         hoy - timedelta(days=VENTANA_TIERRA)),
+        'nino_2023_24': (date(2023, 1, 1), date(2023, 5, 31), None),
         'nino_2017': (date(2017, 1, 1), date(2017, 5, 31), None),
         'nino_2015_16': (date(2015, 10, 1), date(2016, 3, 31), None),
+        'nino_1997_98': (date(1998, 1, 1), date(1998, 5, 31), None),
+        'nino_1982_83': (date(1983, 1, 1), date(1983, 5, 31), None),
     }
 
 
@@ -183,7 +187,10 @@ def imagen(ecosistema, geom, f_ini, f_fin):
     if ecosistema == 'LITORAL':
         col = ee.ImageCollection(COL_OISST).filterDate(str(f_ini), str(f_fin))
         return col.select('sst').mean().multiply(FACTOR_ESCALA_OISST).clip(geom)
-    col = coleccion_landsat_limpia(str(f_ini), str(f_fin), geom)
+    usar_tm = f_ini.year < 2013
+    col = (coleccion_landsat_tm_limpia(str(f_ini), str(f_fin), geom)
+           if usar_tm
+           else coleccion_landsat_limpia(str(f_ini), str(f_fin), geom))
     banda = 'NDMI' if ecosistema == 'ANDES' else 'MSAVI'
     return col.select(banda).median().clip(geom)
 
@@ -307,7 +314,23 @@ def ruta_de(entrada):
                         os.path.basename(archivo.replace('\\', '/')))
 
 
+def combinaciones_validas(tabla):
+    """Genera las tuplas (eco, nombre_periodo, f_ini, f_fin) soportadas por sensor.
+    En 1982-83 no existen escenas Landsat a 30 m sobre Piura (arrancan en 1985),
+    por lo que ese periodo historico solo se publica para LITORAL (NOAA OISST)."""
+    pares = []
+    for eco in ECOSISTEMAS:
+        for nombre_periodo, (f_ini, f_fin, f_ini_tierra) in tabla.items():
+            f_i = f_ini_tierra if (eco != 'LITORAL' and f_ini_tierra is not None) else f_ini
+            if eco != 'LITORAL' and f_i.year < 1985:
+                continue
+            pares.append((eco, nombre_periodo, f_i, f_fin))
+    return pares
+
+
 def main():
+    forzar_hist = '--forzar-historicos' in sys.argv
+    solo_faltantes = '--solo-faltantes' in sys.argv
     os.makedirs(CARPETA_MAPAS, exist_ok=True)
     print('Conectando con Earth Engine...')
     iniciar()
@@ -317,94 +340,92 @@ def main():
     ruta_indice = os.path.join(CARPETA_MAPAS, 'indice.json')
     previo = indice_previo(ruta_indice)
     indice = {}
-    total = len(ECOSISTEMAS) * len(tabla)
+    pares = combinaciones_validas(tabla)
+    total = len(pares)
     hecho = 0
     conservados = 0
+    reutilizados = 0
 
-    for eco in ECOSISTEMAS:
+    for eco, nombre_periodo, f_ini, f_fin in pares:
         geom = geoms[eco]
-        for nombre_periodo, (f_ini, f_fin, f_ini_tierra) in tabla.items():
-            # El bosque seco y el paramo necesitan una ventana mas larga
-            # que el mar para juntar escenas sin nubes.
-            if eco != 'LITORAL' and f_ini_tierra is not None:
-                f_ini = f_ini_tierra
-            hecho += 1
-            clave = f'{eco}__{nombre_periodo}'
-            print(f'[{hecho}/{total}] {eco} · {nombre_periodo}')
+        hecho += 1
+        clave = f'{eco}__{nombre_periodo}'
+        print(f'[{hecho}/{total}] {eco} · {nombre_periodo}')
 
-            try:
-                img = imagen(eco, geom, f_ini, f_fin)
-                vis = {k: v for k, v in VIS[eco].items() if k != 'banda'}
+        # Los periodos historicos tienen fechas cerradas inmutables: si su PNG
+        # ya existe sin error en disco, no hace falta recomponerlos cada mañana
+        # en el cron diario (reduce el tiempo y riesgo de timeout en GEE).
+        es_historico = not nombre_periodo.startswith('actual_')
+        entrada_prev = previo.get(clave)
+        ruta_prev = ruta_de(entrada_prev)
+        puede_reusar = (
+            (es_historico and not forzar_hist)
+            or (solo_faltantes and not es_historico)
+        )
+        if (puede_reusar and entrada_prev and ruta_prev
+                and os.path.exists(ruta_prev)
+                and 'error_ultimo_intento' not in entrada_prev):
+            copia = dict(entrada_prev)
+            copia['archivo'] = os.path.basename(ruta_prev)
+            indice[clave] = copia
+            reutilizados += 1
+            print(f'      CACHE reutilizado ({copia.get("archivo")})   KPI = {copia.get("kpi")}')
+            continue
 
-                # Pre-visualizar la imagen (RGB) y añadirle el mapa base
-                img_rgb = img.visualize(**vis)
-                img_final = aplicar_fondo(img_rgb)
+        try:
+            img = imagen(eco, geom, f_ini, f_fin)
+            vis = {k: v for k, v in VIS[eco].items() if k != 'banda'}
 
-                region_piura = ee.Geometry.BBox(*BBOX_PIURA_COORDS)
-                url = img_final.getThumbURL({
-                    'dimensions': ANCHO_POR_ECOSISTEMA.get(
-                        eco, ANCHO_MINIATURA),
-                    'region': region_piura,
-                    'format': 'png',
-                })
-                archivo = os.path.join(CARPETA_MAPAS, f'{clave}.png')
-                peso = descargar(url, archivo)
-                valor = kpi(img, geom, eco)
+            # Pre-visualizar la imagen (RGB) y añadirle el mapa base
+            img_rgb = img.visualize(**vis)
+            img_final = aplicar_fondo(img_rgb)
 
-                indice[clave] = {
-                    # Solo el NOMBRE, no la ruta. Quien consume el indice
-                    # (la API) ya sabe en que carpeta esta; guardar la
-                    # ruta de disco filtraba la organizacion del servidor
-                    # hasta el navegador.
-                    'archivo': f'{clave}.png',
-                    'kpi': valor,
-                    'banda': VIS[eco]['banda'],
-                    'desde': str(f_ini), 'hasta': str(f_fin),
-                    # 'generado' NO es decoracion: la app lo muestra para
-                    # que nadie confunda una imagen de hace un mes con la
-                    # de hoy. Un dato viejo sin fecha es un dato que miente.
-                    'generado': date.today().isoformat(),
-                }
-                print(f'      OK  {peso / 1024:.0f} KB   KPI = {valor}')
+            region_piura = ee.Geometry.BBox(*BBOX_PIURA_COORDS)
+            url = img_final.getThumbURL({
+                'dimensions': ANCHO_POR_ECOSISTEMA.get(
+                    eco, ANCHO_MINIATURA),
+                'region': region_piura,
+                'format': 'png',
+            })
+            archivo = os.path.join(CARPETA_MAPAS, f'{clave}.png')
+            peso = descargar(url, archivo)
+            valor = kpi(img, geom, eco)
 
-            except Exception as e:
-                # UN FALLO NO DEBE BORRAR UN MAPA QUE YA EXISTE.
-                #
-                # La version anterior escribia {'archivo': None} y punto.
-                # Resultado: una corrida con un timeout pasajero de GEE
-                # borraba del indice dos mapas de ANDES perfectamente
-                # bupulso que seguian en disco. Un error transitorio se
-                # convertia en perdida permanente.
-                #
-                # Conservamos la entrada anterior CON su fecha 'generado'
-                # original — la app la muestra, asi que el usuario ve que
-                # es vieja. Un mapa fechado de hace tres dias informa;
-                # un hueco no informa nada.
-                print(f'      FALLO: {type(e).__name__}: {e}')
-                anterior = previo.get(clave)
-                ruta_anterior = ruta_de(anterior)
+            indice[clave] = {
+                'archivo': f'{clave}.png',
+                'kpi': valor,
+                'banda': VIS[eco]['banda'],
+                'desde': str(f_ini), 'hasta': str(f_fin),
+                'generado': date.today().isoformat(),
+            }
+            print(f'      OK  {peso / 1024:.0f} KB   KPI = {valor}')
 
-                if ruta_anterior and os.path.exists(ruta_anterior):
-                    anterior = dict(anterior)
-                    anterior['archivo'] = os.path.basename(ruta_anterior)
-                    anterior['error_ultimo_intento'] = str(e)
-                    anterior['ultimo_intento'] = date.today().isoformat()
-                    indice[clave] = anterior
-                    conservados += 1
-                    print(f'      Se conserva el mapa previo '
-                          f'(generado {anterior.get("generado")})')
-                else:
-                    indice[clave] = {'archivo': None, 'error': str(e)}
+        except Exception as e:
+            print(f'      FALLO: {type(e).__name__}: {e}')
+            anterior = previo.get(clave)
+            ruta_anterior = ruta_de(anterior)
+
+            if ruta_anterior and os.path.exists(ruta_anterior):
+                anterior = dict(anterior)
+                anterior['archivo'] = os.path.basename(ruta_anterior)
+                anterior['error_ultimo_intento'] = str(e)
+                anterior['ultimo_intento'] = date.today().isoformat()
+                indice[clave] = anterior
+                conservados += 1
+                print(f'      Se conserva el mapa previo '
+                      f'(generado {anterior.get("generado")})')
+            else:
+                indice[clave] = {'archivo': None, 'error': str(e)}
 
     with open(ruta_indice, 'w', encoding='utf-8') as f:
         json.dump(indice, f, indent=2, ensure_ascii=False)
 
     nuevos = sum(1 for v in indice.values()
-                 if v.get('archivo') and 'error_ultimo_intento' not in v)
+                 if v.get('archivo') and 'error_ultimo_intento' not in v) - reutilizados
     disponibles = sum(1 for v in indice.values() if v.get('archivo'))
 
     print(f'\n{disponibles}/{total} mapas disponibles '
-          f'({nuevos} regenerados hoy, {conservados} conservados).')
+          f'({nuevos} generados hoy, {reutilizados} en cache historico, {conservados} conservados por fallo).')
     print(f'Carpeta: {CARPETA_MAPAS}')
 
     if disponibles < total:

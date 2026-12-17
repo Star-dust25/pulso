@@ -188,7 +188,7 @@ indicador territorial:
 - `GET /api/alerta/icen` — ICEN operativo corregido por sesgo vs. boletín IGP
 - `GET /api/alerta/acoplamiento` — métricas en vivo del motor de rezagos
   (`N_eff` de Bartlett, `p_eff` Bonferroni e IC 95 % Block Bootstrap)
-- `GET /api/mapas/` — índice y metadatos de los 9 mapas satelitales diarios
+- `GET /api/mapas/indice` — índice y metadatos de los 16 mapas satelitales (`Actual`, `2023–24`, `2017`, `2015–16`, `1997–98` y `1982–83`)
 - `POST /api/suscripciones/` y `GET /api/suscripciones/baja` — alta de alertas
   ciudadanas compatible con entornos serverless (**Resend Contacts API** +
   respaldo SQLite local) y baja firmada con HMAC
@@ -233,8 +233,9 @@ Actions y despliegue continuo multi-servicio en Vercel (`vercel.json`):
   figuras de backtest, despacha correos ante nuevas escaladas de alerta
   (`alerta_correo.py`) y publica los cambios en `main`.
 - **`.github/workflows/mapas-diarios.yml` (`09:00 UTC` / `04:00 PET`)**:
-  regenera los 9 mapas satelitales regionales (`indice.json` + PNG) y los
-  commitea automáticamente.
+  regenera los mapas satelitales operativos del día (`indice.json` + PNG,
+  conservando en caché los periodos históricos cerrados) y los commitea
+  automáticamente.
 
 Consulta `DESPLIEGUE.md` para el orden exacto de reconstrucción manual y las
 variables de entorno de producción.

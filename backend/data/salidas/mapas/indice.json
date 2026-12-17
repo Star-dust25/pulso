@@ -7,6 +7,14 @@
     "hasta": "2026-12-16",
     "generado": "2026-12-17"
   },
+  "LITORAL__nino_2023_24": {
+    "archivo": "LITORAL__nino_2023_24.png",
+    "kpi": 24.373,
+    "banda": "sst",
+    "desde": "2023-01-01",
+    "hasta": "2023-05-31",
+    "generado": "2026-12-17"
+  },
   "LITORAL__nino_2017": {
     "archivo": "LITORAL__nino_2017.png",
     "kpi": 23.855,
@@ -23,12 +31,36 @@
     "hasta": "2016-03-31",
     "generado": "2026-12-17"
   },
+  "LITORAL__nino_1997_98": {
+    "archivo": "LITORAL__nino_1997_98.png",
+    "kpi": 27.067,
+    "banda": "sst",
+    "desde": "1998-01-01",
+    "hasta": "1998-05-31",
+    "generado": "2026-12-17"
+  },
+  "LITORAL__nino_1982_83": {
+    "archivo": "LITORAL__nino_1982_83.png",
+    "kpi": 27.516,
+    "banda": "sst",
+    "desde": "1983-01-01",
+    "hasta": "1983-05-31",
+    "generado": "2026-12-17"
+  },
   "MONTES__actual_2026": {
     "archivo": "MONTES__actual_2026.png",
     "kpi": 0.156,
     "banda": "MSAVI",
     "desde": "2026-09-18",
     "hasta": "2026-12-16",
+    "generado": "2026-12-17"
+  },
+  "MONTES__nino_2023_24": {
+    "archivo": "MONTES__nino_2023_24.png",
+    "kpi": 0.226,
+    "banda": "MSAVI",
+    "desde": "2023-01-01",
+    "hasta": "2023-05-31",
     "generado": "2026-12-17"
   },
   "MONTES__nino_2017": {
@@ -47,12 +79,28 @@
     "hasta": "2016-03-31",
     "generado": "2026-12-17"
   },
+  "MONTES__nino_1997_98": {
+    "archivo": "MONTES__nino_1997_98.png",
+    "kpi": 0.382,
+    "banda": "MSAVI",
+    "desde": "1998-01-01",
+    "hasta": "1998-05-31",
+    "generado": "2026-12-17"
+  },
   "ANDES__actual_2026": {
     "archivo": "ANDES__actual_2026.png",
     "kpi": 0.044,
     "banda": "NDMI",
     "desde": "2026-09-18",
     "hasta": "2026-12-16",
+    "generado": "2026-12-17"
+  },
+  "ANDES__nino_2023_24": {
+    "archivo": "ANDES__nino_2023_24.png",
+    "kpi": 0.096,
+    "banda": "NDMI",
+    "desde": "2023-01-01",
+    "hasta": "2023-05-31",
     "generado": "2026-12-17"
   },
   "ANDES__nino_2017": {
@@ -69,6 +117,14 @@
     "banda": "NDMI",
     "desde": "2015-10-01",
     "hasta": "2016-03-31",
+    "generado": "2026-12-17"
+  },
+  "ANDES__nino_1997_98": {
+    "archivo": "ANDES__nino_1997_98.png",
+    "kpi": 0.096,
+    "banda": "NDMI",
+    "desde": "1998-01-01",
+    "hasta": "1998-05-31",
     "generado": "2026-12-17"
   }
 }

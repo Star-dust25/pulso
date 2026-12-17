@@ -114,7 +114,7 @@ python backend/scripts/verificar_datos.py           # auditoría de integridad s
 python backend/scripts/backtest_fen.py              # icen_reconstruido.csv + figuras 1 y 2
 python backend/scripts/validar_icen.py --refrescar  # icen_oficial.txt + figura 3
 python -c "from core import core_alerta; core_alerta.main()"   # episodios_evaluados.csv + figuras 5 y 6
-python backend/scripts/construir_mapas.py           # 9 mapas regionales + indice.json
+python backend/scripts/construir_mapas.py           # 16 mapas regionales (actual + historicos) + indice.json
 
 # 4. Sincronizar figuras servidas por la web y estado de notificaciones
 Copy-Item backend\data\salidas\3_validacion_icen.png backend\data\salidas\mapas\ -Force
@@ -153,8 +153,8 @@ El archivo `vercel.json` en la raíz despliega conjuntamente `frontend/`
 
 | Flujo | Horario | Qué actualiza automáticamente |
 |---|---|---|
-| `datos-diarios.yml` | `08:00 UTC` (`03:00 PET`) | `serie_sst.csv`, `serie_vegetacion.csv`, `serie_sst_diaria.csv`, `serie_reservorios.csv`, `serie_subzonas.csv`, `icen_oficial.txt`, figuras `3` y `5`, `estado_notificacion.json` y despacho de alertas por correo |
-| `mapas-diarios.yml` | `09:00 UTC` (`04:00 PET`) | Los 9 mapas satelitales por ecosistema/ventana y `mapas/indice.json` |
+| `datos-diarios.yml` | `08:00 UTC` (`03:00 PET`) | `serie_sst.csv`, `serie_vegetacion.csv`, `serie_sst_diaria.csv`, `serie_reservorios.csv`, `serie_subzonas.csv`, `icen_oficial.txt`, figuras `3`, `5`, `7` y `8`, `estado_notificacion.json` y despacho de alertas por correo |
+| `mapas-diarios.yml` | `09:00 UTC` (`04:00 PET`) | Mapas satelitales diarios por ecosistema (`actual_2026`) + caché de 13 mapas históricos (`2023–24`, `2017`, `2015–16`, `1997–98`, `1982–83`) y `mapas/indice.json` |
 
 > **Importante:** como `pulso-bot` hace commits diarios sobre `main`, ejecuta
 > siempre `git pull --rebase origin main` antes de subir cambios locales. Además,

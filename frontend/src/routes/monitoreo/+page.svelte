@@ -44,9 +44,49 @@
   // orden en que aparecen las píldoras.
   const PERIODOS: Record<string, string> = {
     actual_2026: "Actual",
-    nino_2017: "El Niño 2017",
-    nino_2015_16: "El Niño 2015-16",
+    nino_2023_24: "2023–24",
+    nino_2017: "2017",
+    nino_2015_16: "2015–16",
+    nino_1997_98: "1997–98",
+    nino_1982_83: "1982–83",
   };
+
+  const NOMBRES_LARGOS_PERIODO: Record<string, string> = {
+    actual_2026: "Condición Actual",
+    nino_2023_24: "El Niño Costero 2023–24",
+    nino_2017: "El Niño Costero 2017",
+    nino_2015_16: "El Niño 2015–16",
+    nino_1997_98: "Mega-Niño 1997–98",
+    nino_1982_83: "Mega-Niño 1982–83",
+  };
+
+  function seleccionarTab(nuevaTab: string) {
+    tabActiva = nuevaTab;
+    if (Object.keys(mapasData).length > 0 && !(`${nuevaTab}__${periodoActivo}` in mapasData)) {
+      const disponibles = Object.keys(PERIODOS).filter((p) => `${nuevaTab}__${p}` in mapasData);
+      if (disponibles.length > 0) {
+        periodoActivo = disponibles.includes("nino_1997_98") && periodoActivo === "nino_1982_83"
+          ? "nino_1997_98"
+          : disponibles[0];
+      }
+    }
+  }
+
+  let sensorDinamico = $derived(
+    tabActiva === "LITORAL"
+      ? etiquetas.LITORAL.sensor
+      : periodoActivo === "nino_1997_98"
+        ? "Landsat 5–7 TM/ETM+ C2 L2"
+        : etiquetas[tabActiva].sensor,
+  );
+
+  let resDinamica = $derived(
+    tabActiva === "LITORAL"
+      ? etiquetas.LITORAL.res
+      : periodoActivo === "nino_1997_98"
+        ? "30 m nativo · Revisita 8–16 días · Compuesto mediano"
+        : etiquetas[tabActiva].res,
+  );
 
   // Coordenadas y límites para sobreponer ciudades
   const BBOX = { lon_min: -81.6, lat_min: -6.5, lon_max: -79.0, lat_max: -4.0 };
@@ -171,16 +211,17 @@
     {:else}
       <DashboardContainer
         titulo={etiquetas[tabActiva].titulo}
-        subtitulo={`Sensor: ${etiquetas[tabActiva].sensor} — Resolución: ${etiquetas[tabActiva].res}`}
+        subtitulo={`Sensor: ${sensorDinamico} — Resolución: ${resDinamica}`}
       >
-        <!-- Filtros integrados (Ecosistema y Periodo) Clean Minimalism -->
-        <div class="flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
+        <!-- Filtros integrados (Ecosistema y Periodo) Clean Minimalism + Responsivos -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-6">
           <!-- Ecosistema -->
-          <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 shadow-inner w-full md:w-auto">
+          <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 shadow-inner w-full sm:w-auto shrink-0">
             {#each Object.keys(etiquetas) as tab}
               <button
-                class="flex-1 md:flex-none px-6 py-2.5 font-medium text-sm transition-all rounded-full {tabActiva === tab ? 'bg-[#007AFF] text-white shadow-sm' : 'text-[#1D1D1F]/60 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
-                onclick={() => (tabActiva = tab)}
+                type="button"
+                class="flex-1 sm:flex-none px-5 py-2 font-medium text-sm transition-all rounded-full whitespace-nowrap {tabActiva === tab ? 'bg-[#007AFF] text-white shadow-sm' : 'text-[#1D1D1F]/60 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
+                onclick={() => seleccionarTab(tab)}
               >
                 {tab}
               </button>
@@ -189,15 +230,19 @@
           
           <!-- Periodo -->
           {#if periodosDisponibles.length > 1}
-            <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 shadow-inner w-full md:w-auto">
-              {#each periodosDisponibles as p}
-                <button
-                  class="flex-1 md:flex-none px-6 py-2.5 font-medium text-sm transition-all rounded-full {periodoActivo === p ? 'bg-[#1D1D1F] dark:bg-white text-white dark:text-[#1D1D1F] shadow-sm' : 'text-[#1D1D1F]/60 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
-                  onclick={() => (periodoActivo = p)}
-                >
-                  {PERIODOS[p]}
-                </button>
-              {/each}
+            <div class="overflow-x-auto max-w-full pb-1 lg:pb-0">
+              <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 shadow-inner min-w-max">
+                {#each periodosDisponibles as p}
+                  <button
+                    type="button"
+                    title={NOMBRES_LARGOS_PERIODO[p] ?? PERIODOS[p]}
+                    class="px-4 py-2 font-medium text-sm transition-all rounded-full whitespace-nowrap {periodoActivo === p ? 'bg-[#1D1D1F] dark:bg-white text-white dark:text-[#1D1D1F] shadow-sm' : 'text-[#1D1D1F]/60 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
+                    onclick={() => (periodoActivo = p)}
+                  >
+                    {PERIODOS[p]}
+                  </button>
+                {/each}
+              </div>
             </div>
           {/if}
         </div>
@@ -212,7 +257,11 @@
         {:else}
           <!-- Metadata Info Clean Minimalism -->
           <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-6 text-[12px] font-medium text-[#1D1D1F]/60 dark:text-[#AAAAAA]">
+            <span class="px-2.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-white/10 text-[#1D1D1F] dark:text-white font-semibold">
+              {NOMBRES_LARGOS_PERIODO[periodoActivo] ?? PERIODOS[periodoActivo]}
+            </span>
             {#if mapaActual.generado}
+              <span class="text-[#1D1D1F]/30 dark:text-white/20">|</span>
               <span>Generado: <span class="font-mono text-[#1D1D1F] dark:text-white">{mapaActual.generado}</span></span>
             {/if}
             {#if mapaActual.desde && mapaActual.hasta}

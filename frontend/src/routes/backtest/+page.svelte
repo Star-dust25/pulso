@@ -4,6 +4,42 @@
   import { api } from "$lib/api";
 
   let loading = $state(true);
+  let laminaActiva = $state<"2017" | "1998" | "1983">("2017");
+
+  const LAMINAS = {
+    "2017": {
+      etiqueta: "2015–16 vs. 2017",
+      tituloContenedor: "Contraste Dosis–Respuesta (2015–16 vs. 2017)",
+      subtituloContenedor: "Desborde del Río Piura, 27 de marzo de 2017 (3,468 m³/s · 72,965 damnificados)",
+      encabezado: "El problema: Un mar caliente no equivale a desastre",
+      descripcion:
+        "El Niño de 2015–16 calentó el mar mucho más (+2.51 °C) que el evento de 2017 (+2.03 °C). Los indicadores oceánicos catalogaron a 2015 como \"FUERTE\" y a 2017 como \"MODERADO\", pero 2017 dejó 12 veces más damnificados. La Etapa 2 en el bosque seco (z = +3.21 σ en feb-2017) confirmó la catástrofe 26 días antes del desborde.",
+      archivo: "/static/mapas/5_dos_etapas_2015_vs_2017.png",
+      alt: "Comparación de dos etapas: El Niño 2015-16 vs Niño Costero 2017",
+    },
+    "1998": {
+      etiqueta: "Mega-Niño 1997–98 vs. 2023–24",
+      tituloContenedor: "Validación Multi-Evento (1997–98 y 2023–24)",
+      subtituloContenedor: "Constelación histórica Landsat 5–7 (1998) y constelación moderna Landsat 8–9 (2023–24)",
+      encabezado: "La hipótesis se sostiene décadas atrás: 1997–98 (+28 días) y 2023–24",
+      descripcion:
+        "En el Mega-Niño 1997–98, Landsat 5/7 detectó un salto extraordinario del bosque seco en enero de 1998 (z = +4.29 σ, llegando a +4.64 σ en febrero), confirmando la Alerta Roja +28 días antes del desastre del 1 de marzo de 1998. En 2023–24, aunque el ciclón súbito Yaku golpeó antes del cierre mensual, la Etapa 2 confirmó toda la fase cálida del Niño Costero (z = +3.35 σ).",
+      archivo: "/static/mapas/7_dos_etapas_1997_vs_2023.png",
+      alt: "Validación de dos etapas: Mega-Niño 1997-98 vs Yaku y Niño Costero 2023-24",
+    },
+    "1983": {
+      etiqueta: "FEN 1982–83 vs. Filtro 2006–07",
+      tituloContenedor: "Alcance desde 1982 y Filtro de Falsas Alarmas",
+      subtituloContenedor: "Precursor oceánico en el Mega-Niño 1982–83 (+244 días) y descarte territorial en 2006–07",
+      encabezado: "Límite instrumental pre-1985 y rechazo de 25 falsas alarmas marinas",
+      descripcion:
+        "En el Mega-Niño 1982–83 aún no existían capturas Landsat a 30 m sobre Piura (inician en 1985), pero la Etapa 1 (OISST diario) anticipó la anomalía extrema (+4.23 °C) con +244 días. Desde 1985, cada calentamiento marino sin lluvias severas en tierra —como los 176 días de alerta oceánica de 2006–07 (+1.62 °C, z = +0.18 σ)— fue filtrado por el bosque seco sin falsos positivos.",
+      archivo: "/static/mapas/8_dos_etapas_1983_vs_2006.png",
+      alt: "Alcance histórico: Mega-Niño 1982-83 vs Falsa alarma oceánica 2006-07",
+    },
+  } as const;
+
+  let actual = $derived(LAMINAS[laminaActiva]);
 
   onMount(() => {
     // Simular tiempo de carga para mostrar el esqueleto (consistencia de UI/UX)
@@ -71,40 +107,59 @@
       </div>
     </div>
   {:else}
-    <header class="mb-10">
+    <header class="mb-8">
       <h1 class="text-3xl sm:text-4xl font-bold text-[#1D1D1F] dark:text-white tracking-tight mb-4">
-        El Niño Costero 2017: Cuando el océano nos engañó
+        Backtest Histórico (1982–2026): Cuando el océano engaña y el territorio confirma
       </h1>
       <p class="text-lg text-slate-600 dark:text-slate-400 max-w-3xl leading-relaxed">
-        Un análisis retrospectivo que demuestra por qué medir solo el mar no es suficiente, y cómo PULSO habría anticipado la crisis.
+        Evaluación retrospectiva de 44 años de océano (NOAA OISST) y 42 años de bosque seco a 30 m (Landsat 5–9) sobre los grandes eventos El Niño en Piura.
       </p>
     </header>
 
+    <!-- Selector de laminas comparativas Clean Minimalism -->
+    <div class="mb-8 overflow-x-auto pb-1">
+      <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 shadow-inner min-w-max">
+        {#each Object.entries(LAMINAS) as [id, item]}
+          <button
+            type="button"
+            onclick={() => (laminaActiva = id as "2017" | "1998" | "1983")}
+            class="px-5 py-2.5 font-medium text-sm transition-all rounded-full whitespace-nowrap
+              {laminaActiva === id
+                ? 'bg-[#007AFF] text-white shadow-sm'
+                : 'text-[#1D1D1F]/60 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
+          >
+            {item.etiqueta}
+          </button>
+        {/each}
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 gap-8">
       <DashboardContainer
-        titulo="El desastre en Piura"
-        subtitulo="Desborde del Río Piura, 27 de marzo de 2017 (3,468 m³/s)"
+        titulo={actual.tituloContenedor}
+        subtitulo={actual.subtituloContenedor}
       >
         
         <!-- Seccion 1: El Problema Visual -->
         <div class="mt-2 mb-10">
           <h3 class="font-bold text-2xl text-[#1D1D1F] dark:text-white mb-4 tracking-tight">
-            El problema: Un mar caliente no equivale a desastre
+            {actual.encabezado}
           </h3>
           <p class="text-slate-700 dark:text-slate-300 text-[15px] mb-6 leading-relaxed max-w-4xl">
-            El Niño de 2015-16 calentó el mar <strong class="text-slate-900 dark:text-slate-100">mucho más</strong> que el evento de 2017. Los indicadores oceánicos tradicionales catalogaron a 2015 como "FUERTE" y a 2017 apenas como "MODERADO". 
-            Sin embargo, la realidad fue otra: en 2017 hubo <strong class="text-slate-900 dark:text-slate-100">12 veces más damnificados</strong>. Monitorear solo el mar no basta, debemos observar cómo reacciona el territorio vivo.
+            {actual.descripcion}
           </p>
           
           <!-- Image -->
           <div class="rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm bg-[#F5F5F7] dark:bg-black/50 overflow-hidden overflow-x-auto">
-            <img
-              src={api("/static/mapas/5_dos_etapas_2015_vs_2017.png")}
-              alt="Comparación 2015 vs 2017"
-              class="w-full h-auto min-w-[800px] lg:min-w-full"
-              loading="lazy"
-              onerror={(e) => ((e.currentTarget as HTMLElement).style.display = "none")}
-            />
+            {#key actual.archivo}
+              <img
+                src={api(actual.archivo)}
+                alt={actual.alt}
+                class="w-full h-auto min-w-[780px] lg:min-w-full"
+                loading="lazy"
+                onerror={(e) => ((e.currentTarget as HTMLElement).style.display = "none")}
+              />
+            {/key}
           </div>
         </div>
 
