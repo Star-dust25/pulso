@@ -140,11 +140,11 @@
             <!-- Card 2 -->
             <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm">
               <div class="text-[12px] font-semibold tracking-wide text-[#1D1D1F]/60 dark:text-[#AAAAAA] uppercase mb-3">Acoplamiento (Mar → Tierra)</div>
-              <div class="text-4xl font-bold text-[#1D1D1F] dark:text-white mb-3 tracking-tighter">r = {(marBosque?.r ?? 0.465).toFixed(3)}</div>
+              <div class="text-4xl font-bold text-[#1D1D1F] dark:text-white mb-3 tracking-tighter">r = {(marBosque?.r ?? 0.451).toFixed(3)}</div>
               <div class="text-[14px] text-slate-600 dark:text-slate-400 leading-relaxed">
-                Desfase óptimo de <strong class="text-slate-700 dark:text-slate-300">+{marBosque?.lag_meses ?? 1} mes</strong> entre anomalía marina y vigor del bosque seco
+                Desfase óptimo de <strong class="text-slate-700 dark:text-slate-300">+{marBosque?.lag_meses ?? 2} {(marBosque?.lag_meses ?? 2) === 1 ? "mes" : "meses"}</strong> entre anomalía marina y vigor del bosque seco ({marBosque?.n ?? 405} meses, 1985–2026)
                 {#if marBosque?.n_eff}
-                  (N<sub>eff</sub> = {marBosque.n_eff.toFixed(1)}, p<sub>eff</sub> = {marBosque.p_eff < 0.0001 ? "< 0.0001" : marBosque.p_eff.toFixed(4)}).
+                  · N<sub>eff</sub> = {marBosque.n_eff.toFixed(1)}, p<sub>eff</sub> = {marBosque.p_eff < 0.0001 ? "< 0.0001" : marBosque.p_eff.toFixed(4)}.
                 {:else}
                   con significancia robusta.
                 {/if}
@@ -180,8 +180,8 @@
           <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm">
             <h4 class="font-bold text-[#1D1D1F] dark:text-white text-lg mb-3 tracking-tight">Notas Técnicas Adicionales</h4>
             <ul class="text-[14px] text-slate-600 dark:text-slate-400 list-disc pl-4 space-y-2">
-              <li><strong class="text-[#1D1D1F] dark:text-slate-200">Reconstrucción calibrada:</strong> PULSO usa climatología fija (1991–2020) sobre OISST v2.1 y corrige dinámicamente el sesgo de los últimos 10 años frente a ERSST v5.</li>
-              <li><strong class="text-[#1D1D1F] dark:text-slate-200">Evidencia oficial SINPAD (2003–2026):</strong> Los veredictos de impacto cruzan las alertas contra 282 meses del registro oficial de emergencias hidrometeorológicas del INDECI en Piura, incluyendo El Niño Costero 2017 y 2023–2024.</li>
+              <li><strong class="text-[#1D1D1F] dark:text-slate-200">Armonización Landsat 5–9 (1985–2026):</strong> Las eras TM/ETM+ (1985–2012) y OLI/OLI-2 (2013–2026) se desestacionalizan y estandarizan dentro de su propia familia espectral con filtro de cobertura útil ≥ 15 %.</li>
+              <li><strong class="text-[#1D1D1F] dark:text-slate-200">Evidencia oficial SINPAD (2003–2026):</strong> Los veredictos de impacto cruzan las alertas contra 282 meses oficiales del INDECI en Piura (más registro documental pre-2003), cubriendo 1982–83, 1997–98, 2017 y 2023–2024.</li>
             </ul>
           </div>
         </div>

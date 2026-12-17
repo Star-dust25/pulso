@@ -1,57 +1,46 @@
 # DESPLIEGUE — PULSO
 
-Estado actual: **el sistema se ejecuta localmente**. No hay despliegue público.
-Esta guía cubre cómo levantarlo, cómo regenerar los datos y cómo demostrarlo.
+Guía operativa para ejecutar PULSO en desarrollo local, reconstruir y auditar
+las series satelitales/oficiales desde cero, y mantener el despliegue continuo
+en **Vercel** junto con la automatización diaria en **GitHub Actions**.
 
 ---
 
 ## Arquitectura
 
-Dos servicios independientes:
+Dos servicios acoplados en el mismo repositorio (`vercel.json`):
 
-| Servicio | Tecnología | Puerto |
-|---|---|---|
-| Backend | FastAPI (Python) | 8000 |
-| Frontend | SvelteKit (Node) | 5173 |
+| Servicio | Directorio | Tecnología | Puerto local | Rutas en producción |
+|---|---|---|---|---|
+| Backend API + Estáticos | `backend/` | FastAPI (Python 3.11) | `8000` | `/api/*`, `/static/*` |
+| Frontend Web | `frontend/` | SvelteKit + Tailwind | `5173` | `/*` |
 
-El frontend consume el backend. Si el backend no está levantado, la interfaz
-carga pero muestra el error de conexión: no se rompe, avisa.
+El frontend consume los CSV y PNG precalculados a través del backend: ninguna
+petición HTTP de usuario bloquea esperando cómputo en Google Earth Engine.
 
 ---
 
-## PASO 1 — Levantar el backend
+## PASO 1 — Levantar el backend en local
 
 ```powershell
 cd backend
+python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload
 ```
 
-**Usa solo esta forma.** `python main.py` hace lo mismo (el archivo levanta
-uvicorn al final), pero si lanzas las dos a la vez no sabrás cuál te está
-respondiendo el navegador.
+Al iniciar debe mostrar la carpeta estática de mapas:
 
-Al arrancar debe imprimir una línea como esta:
-
-```
+```text
 [static] /static/mapas -> ...\data\salidas\mapas  (11 PNG)
 ```
 
-Si en su lugar dice `AVISO: no existe`, las imágenes darán 404. Ejecuta
-`python scripts/construir_mapas.py`.
+Verifica los endpoints principales:
+- `http://127.0.0.1:8000/api/alerta/estado`
+- `http://127.0.0.1:8000/api/alerta/subzonas`
+- `http://127.0.0.1:8000/api/alerta/icen`
+- `http://127.0.0.1:8000/api/alerta/acoplamiento`
 
-Comprueba que responde antes de seguir:
-
-```
-http://127.0.0.1:8000/api/alerta/estado
-```
-
-Debe devolver un JSON con `precursor`, `z_msavi`, `etapa1_activa` y
-`ultimo_dato`. Mira esa última fecha: es hasta cuándo llegan los datos.
-
-### El backend solo escucha en 127.0.0.1
-
-Es lo correcto para desarrollo. Si necesitas verlo desde el móvil o desde otro
-equipo durante una demostración:
+Para exponer el backend en red local durante una demostración:
 
 ```powershell
 $env:PULSO_HOST="0.0.0.0"
@@ -60,9 +49,9 @@ python main.py
 
 ---
 
-## PASO 2 — Levantar el frontend
+## PASO 2 — Levantar el frontend en local
 
-En **otra** terminal, sin cerrar la anterior:
+En otra terminal:
 
 ```powershell
 cd frontend
@@ -70,190 +59,127 @@ npm install
 npm run dev
 ```
 
-Abre `http://localhost:5173`.
+Abre `http://localhost:5173`. Si necesitas apuntar a otro backend, copia
+`frontend/.env.example` a `frontend/.env` y define:
 
-### Variable de entorno
-
-El frontend necesita saber dónde está el backend. Copia `.env.example` a
-`.env`:
-
-```
+```env
 PUBLIC_API_URL=http://127.0.0.1:8000
 ```
 
-Si la variable falta, `src/lib/api.ts` cae de vuelta a `127.0.0.1:8000`, así
-que en local funciona igual. Para cualquier otra máquina, hay que ponerla.
+Para verificar la compilación de producción antes de subir cambios:
 
-**SvelteKit no recarga el `.env` en caliente.** Si lo cambias, detén el
-servidor y vuelve a levantarlo.
-
-Si Vite arranca en un puerto distinto al 5173 (porque estaba ocupado), el CORS
-del backend admite hasta el 5176. Más allá de eso hay que añadirlo en
-`main.py`.
+```powershell
+cd frontend
+npm run build
+```
 
 ---
 
-## Regenerar los datos
+## Regenerar las series y figuras desde cero
 
-Requiere una cuenta de Google Earth Engine autenticada
-(`earthengine authenticate`).
+Requiere credenciales de Google Earth Engine (`earthengine authenticate` en
+local o `GEE_SERVICE_ACCOUNT` en CI).
 
-### Antes de nada: PYTHONPATH
+### 1. Configurar `PYTHONPATH`
 
-**Ningún script del proyecto arranca sin esto.** Los encabezados dicen
-`python construir_series.py`, pero ese comando falla desde cualquier
-directorio: Python no encuentra `config`, `core` ni `config_ecosistemas`.
-
-En PowerShell, **en cada ventana nueva**:
+En PowerShell desde la raíz del repositorio:
 
 ```powershell
-$env:PYTHONPATH="C:\Users\<usuario>\pulso\backend;C:\Users\<usuario>\pulso\backend\config;C:\Users\<usuario>\pulso\backend\core"
+$env:PYTHONPATH="C:\Users\<usuario>\pulso\backend"
 ```
 
-Comprueba que funcionó:
+Comprueba la conexión con Earth Engine:
 
 ```powershell
 python -c "import ee; ee.Initialize(project='monitor-bosqueseco'); print(ee.Number(1).getInfo())"
 ```
 
-Debe imprimir `1`.
+### 2. Orden exacto de ejecución
 
-### Si `pip` falla con "Unable to create process"
-
-El `pip.exe` del entorno virtual lleva grabada la ruta con la que se creó. Si
-renombraste la carpeta del proyecto, deja de funcionar. Solución:
+Ejecuta en este orden porque los validadores y gráficos dependen de las series
+anteriores:
 
 ```powershell
-python -m pip install ...
+# 1. Series satelitales en Google Earth Engine
+python backend/scripts/construir_series.py          # serie_sst.csv (1982+) y serie_vegetacion.csv (1985+, Landsat 5-9)
+python backend/scripts/construir_serie_diaria.py    # serie_sst_diaria.csv (OISST diario 1981+)
+python backend/scripts/construir_reservorios.py     # serie_reservorios.csv (Poechos / San Lorenzo)
+python backend/scripts/construir_subzonas.py        # serie_subzonas.csv (8 provincias de Piura, Landsat 8-9)
+
+# 2. Serie oficial de impacto INDECI SINPAD (solo cuando INDECI publique un nuevo corte)
+python backend/scripts/construir_sinpad.py          # piura_emergencias_hidro_mensual.csv (2003-2026)
+
+# 3. Auditoría, validación ICEN, backtest de 2 etapas y mapas
+python backend/scripts/verificar_datos.py           # auditoría de integridad sin duplicados
+python backend/scripts/backtest_fen.py              # icen_reconstruido.csv + figuras 1 y 2
+python backend/scripts/validar_icen.py --refrescar  # icen_oficial.txt + figura 3
+python -c "from core import core_alerta; core_alerta.main()"   # episodios_evaluados.csv + figuras 5 y 6
+python backend/scripts/construir_mapas.py           # 9 mapas regionales + indice.json
+
+# 4. Sincronizar figuras servidas por la web y estado de notificaciones
+Copy-Item backend\data\salidas\3_validacion_icen.png backend\data\salidas\mapas\ -Force
+Copy-Item backend\data\salidas\5_dos_etapas_2015_vs_2017.png backend\data\salidas\mapas\ -Force
+python backend/scripts/alerta_correo.py
 ```
 
-`python -m pip` no depende de ese lanzador y funciona siempre.
-
-### Orden de ejecución
-
-Desde `backend/`, y **en este orden**, porque cada paso depende del anterior:
-
-```powershell
-python scripts/construir_series.py          # serie_sst.csv, serie_vegetacion.csv
-python scripts/construir_serie_diaria.py    # serie_sst_diaria.csv
-python scripts/construir_reservorios.py     # serie_reservorios.csv
-python scripts/verificar_datos.py           # auditoría (solo lectura)
-python scripts/backtest_fen.py              # icen_reconstruido.csv + figuras 1 y 2
-python scripts/validar_icen.py --refrescar  # icen_oficial.txt + figura 3
-python -c "from core import core_alerta; core_alerta.main()"   # figuras 5 y 6
-python scripts/construir_mapas.py           # los 9 mapas + indice.json
-```
-
-`--refrescar` en `validar_icen.py` **no es opcional antes de presentar**: sin
-él, el script reutiliza la copia local del ICEN oficial aunque tenga meses, y
-el retraso del IGP que muestra el sistema saldría inflado.
-
-### ⚠️ Copiar las figuras que la web muestra
-
-Dos figuras se generan en `data/salidas/` pero la web las sirve desde
-`data/salidas/mapas/`. **Hay que copiarlas a mano después de regenerarlas:**
-
-```powershell
-Copy-Item data\salidas\3_validacion_icen.png data\salidas\mapas\ -Force
-Copy-Item data\salidas\5_dos_etapas_2015_vs_2017.png data\salidas\mapas\ -Force
-```
-
-Si se olvida, la web muestra la versión antigua **sin ningún error visible**.
-Como la copia ya existe, no hay 404 que avise. Verifica la fecha:
-
-```powershell
-Get-ChildItem data\salidas\mapas\*.png | Select-Object Name, LastWriteTime
-```
-
-### ⚠️ El caché de 30 minutos
-
-`api/alerta.py` cachea la serie 30 minutos y la vegetación 1 hora. Si
-regeneras los CSV con el servidor encendido, **la web sigue mostrando lo viejo
-sin avisar**. Reinicia uvicorn (Ctrl+C y volver a levantarlo) después de
-cualquier actualización de datos.
+> **Nota sobre caché en memoria:** `backend/api/alerta.py` cachea el precursor
+> diario durante 30 minutos y la vegetación/subzonas/ICEN durante 1 hora. Si
+> regeneras CSV con `uvicorn` encendido en local, reinicia el proceso para ver
+> los nuevos valores de inmediato.
 
 ---
 
-## PASO 3 — Verificación antes de presentar
+## Despliegue en producción (Vercel) y secretos de CI/CD
 
-Recorre las cuatro pestañas y confirma:
+El archivo `vercel.json` en la raíz despliega conjuntamente `frontend/`
+(SvelteKit) y `backend/` (`main:app` en Python Serverless), enrutando `/api/*` y
+`/static/*` al backend.
 
-- [ ] **Resumen** — el banner muestra estado, y las dos barras traen número y fecha
-- [ ] **Monitoreo Satelital** — los tres ecosistemas cargan mapa, y los tres periodos también (9 mapas en total)
-- [ ] **Backtest** — las tres tarjetas de anticipación y el gráfico comparativo
-- [ ] **Validación** — las tres métricas y el gráfico de validación del ICEN
+### Variables de entorno recomendadas (Vercel y GitHub Secrets)
 
-Si un gráfico no aparece, revisa el aviso `[static]` del arranque del backend.
-
-Y comprueba la frescura de los datos:
-
-```powershell
-python -c "import urllib.request,json; d=json.load(urllib.request.urlopen('http://localhost:8000/api/alerta/estado')); print('ultimo dato:', d['ultimo_dato'])"
-```
-
-OISST se publica con retraso: que el último día sea de hace dos a cuatro días
-es normal. Si es de hace semanas, hay que regenerar las series.
+| Variable | Dónde se usa | Propósito |
+|---|---|---|
+| `GEE_SERVICE_ACCOUNT` | GitHub Actions | JSON completo (1 línea) de la cuenta de servicio de Earth Engine |
+| `RESEND_API_KEY` | Vercel + GitHub Actions | API Key de Resend para persistir contactos en la nube y enviar alertas |
+| `RESEND_AUDIENCE_ID` | Vercel + GitHub Actions | *(Opcional)* ID de audiencia en Resend Contacts (se autodetecta si se omite) |
+| `RESEND_FROM` | Vercel + GitHub Actions | Remitente verificado (ej. `PULSO Alertas <alertas@tudominio.pe>`) |
+| `PULSO_PUBLIC_URL` | Vercel + GitHub Actions | URL pública del despliegue para enlaces de monitoreo y baja en correos |
+| `PULSO_UNSUB_SECRET` | Vercel + GitHub Actions | Secreto HMAC para firmar enlaces de cancelación de suscripción |
+| `PUBLIC_API_URL` | Frontend local *(opcional)* | En Vercel puede omitirse o usar ruta relativa `/api`; en local `http://127.0.0.1:8000` |
 
 ---
 
-## PASO 4 — Antes de salir de casa
+## Automatización diaria (GitHub Actions)
 
-- [ ] Los dos servicios arrancan desde cero (cierra todo y vuelve a empezar)
-- [ ] Existe `frontend/.env`
-- [ ] Las dependencias están instaladas (`pip` y `npm`) — **no confíes en tener wifi en el local**
-- [ ] `ultimo_dato` es de hace pocos días
-- [ ] Las figuras de `data/salidas/mapas/` tienen fecha reciente
-- [ ] Batería y cargador
-- [ ] Adaptador de vídeo para el proyector
+| Flujo | Horario | Qué actualiza automáticamente |
+|---|---|---|
+| `datos-diarios.yml` | `08:00 UTC` (`03:00 PET`) | `serie_sst.csv`, `serie_vegetacion.csv`, `serie_sst_diaria.csv`, `serie_reservorios.csv`, `serie_subzonas.csv`, `icen_oficial.txt`, figuras `3` y `5`, `estado_notificacion.json` y despacho de alertas por correo |
+| `mapas-diarios.yml` | `09:00 UTC` (`04:00 PET`) | Los 9 mapas satelitales por ecosistema/ventana y `mapas/indice.json` |
+
+> **Importante:** como `pulso-bot` hace commits diarios sobre `main`, ejecuta
+> siempre `git pull --rebase origin main` antes de subir cambios locales. Además,
+> recuerda que GitHub pausa los cron workflows tras 60 días sin actividad en el
+> repositorio (reactivable con `workflow_dispatch` manual desde la pestaña
+> *Actions*).
 
 ---
 
-## Plan B si algo falla en vivo
+## Plan B sin conexión (presentaciones en vivo)
 
-Los resultados están en `backend/data/salidas/` como imágenes PNG ya
-generadas. Ábrelas directamente desde el explorador de archivos:
+Todos los resultados auditados residen en disco y pueden inspeccionarse sin red:
 
-| Archivo | Qué muestra |
+| Recurso | Ubicación |
 |---|---|
-| `5_dos_etapas_2015_vs_2017.png` | El hallazgo central |
-| `6_estado_actual.png` | El estado del sistema hoy |
-| `3_validacion_icen.png` | La validación contra el índice oficial |
-| `2_backtest_2017.png` | La anticipación en 2017 |
-| `mapas/*.png` | Los nueve mapas por ecosistema y periodo |
+| Hallazgo central 2015–16 vs. 2017 | `backend/data/salidas/5_dos_etapas_2015_vs_2017.png` |
+| Estado operativo actual | `backend/data/salidas/6_estado_actual.png` |
+| Validación contra ICEN oficial (IGP) | `backend/data/salidas/3_validacion_icen.png` |
+| Tabla completa de 36 episodios evaluados | `backend/data/salidas/episodios_evaluados.csv` |
+| Mapas regionales pre-renderizados | `backend/data/salidas/mapas/*.png` |
 
-El argumento del proyecto no depende de que la web arranque.
-
-Y si hay terminal pero no navegador, esto imprime el diagnóstico completo:
+Diagnóstico completo por terminal sin navegador:
 
 ```powershell
+$env:PYTHONPATH="backend"
 python -c "from core import core_alerta; core_alerta.main()"
-python -c "from core import core_icen; core_icen.informe('data/datos/serie_sst.csv','data/salidas/icen_oficial.txt')"
+python backend/core/core_lag.py
 ```
-
----
-
-## Automatización: qué corre solo y qué no
-
-| Tarea | ¿Automática? |
-|---|---|
-| Regenerar los 9 mapas | Sí — GitHub Actions, cron diario |
-| Actualizar `serie_sst_diaria.csv` | **No** — a mano |
-| Actualizar `serie_sst.csv` / `serie_vegetacion.csv` | **No** — a mano |
-| Actualizar `serie_reservorios.csv` | **No** — a mano |
-| Regenerar las figuras PNG | **No** — a mano |
-| Copiar las figuras a `mapas/` | **No** — a mano |
-
-GitHub **desactiva los workflows programados tras 60 días sin actividad** en el
-repositorio. No falla: deja de correr en silencio. Revisa la pestaña Actions
-si los mapas envejecen sin que nada aparezca en rojo.
-
----
-
-## Pendiente: despliegue público
-
-Un despliegue con URL pública requiere alojar los dos servicios por separado
-(backend con Python, frontend estático o en Node) y apuntar `PUBLIC_API_URL`
-a la dirección pública del backend.
-
-No está hecho ni probado. Documentarlo aquí sin haberlo verificado sería
-describir algo que no existe.

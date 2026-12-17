@@ -7,8 +7,8 @@
 #       $env:PYTHONPATH="<ruta>\backend;<ruta>\backend\config;<ruta>\backend\core"
 #
 # Genera dos CSV en data/datos/ :
-#   serie_sst.csv         (1982 - hoy, mensual)   <- permite backtest de 1997
-#   serie_vegetacion.csv  (2013 - hoy, mensual)   <- limite de Landsat 8
+#   serie_sst.csv         (1982 - hoy, mensual)   <- OISST v2.1 diario/mensual
+#   serie_vegetacion.csv  (1985 - hoy, mensual)   <- Landsat 5/7 TM-ETM+ + 8/9 OLI
 #
 # POR QUE ESTO IMPORTA:
 # Estos CSV son el PLAN B de la demo. Con ellos, el motor de acoplamiento,
@@ -60,7 +60,7 @@ try:
     )
     from core.core_series import (
         serie_sst_anual, serie_vegetacion_anual,
-        geometria_ecosistema, caja,
+        geometria_ecosistema, mascara_ecosistema, caja,
     )
 except ImportError:
     from config import PROYECTO_ID, RUTAS_ASSETS
@@ -71,7 +71,7 @@ except ImportError:
     )
     from core_series import (
         serie_sst_anual, serie_vegetacion_anual,
-        geometria_ecosistema, caja,
+        geometria_ecosistema, mascara_ecosistema, caja,
     )
 
 # Anclado al archivo, no al directorio de trabajo.
@@ -81,7 +81,7 @@ CSV_SST = os.path.join(CARPETA_DATOS, 'serie_sst.csv')
 CSV_VEG = os.path.join(CARPETA_DATOS, 'serie_vegetacion.csv')
 
 ANIO_INICIO_SST = 1982          # OISST arranca en sep-1981
-ANIO_INICIO_VEG = 2013          # Landsat 8 arranca en abr-2013
+ANIO_INICIO_VEG = 1985          # Landsat 5/7 TM-ETM+ (1985-2012) + Landsat 8/9 OLI (2013+)
 ANIO_FIN = date.today().year
 
 CAMPOS_SST = ['anio', 'mes', 'sst_nino12', 'anom_nino12',
@@ -123,13 +123,17 @@ def descargar_anio(anio, constructor, campos, intentos=3):
     """
     Descarga un año y devuelve sus filas EN MEMORIA. None si falla.
 
-    No escribe nada: el archivo solo se toca cuando todo ha ido bien. Asi,
-    si Earth Engine falla mientras se rehace el año en curso, el CSV queda
-    intacto en vez de perder las filas viejas sin ganar las nuevas.
+    Soporta tanto un unico ee.FeatureCollection (SST) como una lista de
+    ee.FeatureCollection por semestres (vegetacion: 1..6 y 7..12) para
+    mantener las agregaciones concurrentes de GEE muy por debajo del tope.
     """
     for intento in range(1, intentos + 1):
         try:
-            datos = constructor(anio).getInfo()['features']
+            objetivo = constructor(anio)
+            bloques = objetivo if isinstance(objetivo, (list, tuple)) else [objetivo]
+            datos = []
+            for bloque in bloques:
+                datos.extend(bloque.getInfo()['features'])
             return [{c: d['properties'].get(c) for c in campos}
                     for d in datos]
         except Exception as e:
@@ -166,6 +170,7 @@ def descargar(nombre, ruta, campos, anio_desde, constructor):
             if nuevas is None:
                 continue
             filas.extend(nuevas)
+            escribir_filas(ruta, filas, campos)
             print(f'  {anio}  ok  ({len(nuevas)} meses)')
     else:
         print(f'[{nombre}] años cerrados: completos.')
@@ -222,6 +227,9 @@ def main():
     region_n12 = caja(REGION_NINO_1_2)
     region_loc = caja(REGION_MAR_PIURA)
 
+    mask_andes = mascara_ecosistema(asset, CAMPO_ECOSISTEMA, ECO_ANDES)
+    mask_montes = mascara_ecosistema(asset, CAMPO_ECOSISTEMA, ECO_MONTES)
+
     descargar(
         'SST', CSV_SST, CAMPOS_SST, ANIO_INICIO_SST,
         lambda a: serie_sst_anual(a, region_n12, region_loc, ESCALA_SST),
@@ -229,8 +237,16 @@ def main():
     print()
     descargar(
         'VEGETACION', CSV_VEG, CAMPOS_VEG, ANIO_INICIO_VEG,
-        lambda a: serie_vegetacion_anual(
-            a, geom_andes, geom_montes, ESCALA_ANDES, ESCALA_MONTES),
+        lambda a: [
+            serie_vegetacion_anual(
+                a, geom_andes, geom_montes, ESCALA_ANDES, ESCALA_MONTES,
+                mask_andes=mask_andes, mask_montes=mask_montes,
+                mes_inicio=1, mes_fin=6),
+            serie_vegetacion_anual(
+                a, geom_andes, geom_montes, ESCALA_ANDES, ESCALA_MONTES,
+                mask_andes=mask_andes, mask_montes=mask_montes,
+                mes_inicio=7, mes_fin=12),
+        ],
     )
 
     print(f'\nListo.\n  {CSV_SST}\n  {CSV_VEG}')

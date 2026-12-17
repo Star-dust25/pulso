@@ -100,11 +100,12 @@ COBERTURA_MINIMA_MONTES = 0.15 # fraccion minima libre de nubes sobre los
                                # Alerta Roja falsa.
 MIN_ESCENAS_FALLBACK = 4       # respaldo solo si se lee un CSV antiguo sin
                                # la columna 'cobertura_montes'.
-CLIM_VEG_INICIO = 2013         # ventana cerrada de referencia para media y
-CLIM_VEG_FIN = 2025            # desviacion estandar de z(MSAVI): evita que
-                               # anomalias futuras muevan los z historicos.
+CLIM_TM_INICIO = 1985          # era historica TM/ETM+ (Landsat 5 y 7)
+CLIM_TM_FIN = 2012
+CLIM_VEG_INICIO = 2013         # era operativa OLI/OLI-2 (Landsat 8 y 9):
+CLIM_VEG_FIN = 2025            # ventana cerrada para no desplazar 2015-2023.
 
-ANIO_INICIO_MSAVI = 2013       # Landsat 8
+ANIO_INICIO_MSAVI = 1985       # Landsat 5 TM (cobertura continua sobre Piura desde 1985)
 DIAS_EN_CURSO = 30             # margen para considerar un episodio abierto
 
 # Registro DOCUMENTAL, solo para lo que SINPAD no cubre (arranca en 2003).
@@ -221,11 +222,33 @@ def serie_msavi(fecha_corte=None):
 
     msavi_valido = v['msavi_montes'].where(v['cobertura_ok'], np.nan)
 
-    base = msavi_valido.loc[f'{CLIM_VEG_INICIO}-01-01':f'{CLIM_VEG_FIN}-12-01']
-    clim_mensual = base.groupby(base.index.month).mean()
-    std_base = (base - base.index.month.map(clim_mensual)).std()
+    # Estandarizacion por familia de sensor para eliminar el sesgo espectral
+    # entre TM/ETM+ (Landsat 5-7, 1985-2012, banda NIR ancha 0.76-0.90 um) y
+    # OLI/OLI-2 (Landsat 8-9, 2013+, banda NIR estrecha 0.85-0.88 um):
+    # cada era se compara contra su propia climatologia mensual y desviacion.
+    z_todos = pd.Series(np.nan, index=v.index, dtype=float)
 
-    z_todos = (msavi_valido - v.index.month.map(clim_mensual)) / std_base
+    mascara_tm = v.index.year < CLIM_VEG_INICIO
+    if mascara_tm.any():
+        base_tm = msavi_valido.loc[f'{CLIM_TM_INICIO}-01-01':f'{CLIM_TM_FIN}-12-01']
+        if base_tm.notna().sum() >= 24:
+            clim_tm = base_tm.groupby(base_tm.index.month).mean()
+            std_tm = (base_tm - base_tm.index.month.map(clim_tm)).std()
+            tramo_tm = msavi_valido.loc[mascara_tm]
+            z_todos.loc[mascara_tm] = (
+                (tramo_tm - tramo_tm.index.month.map(clim_tm)) / std_tm
+            )
+
+    mascara_oli = ~mascara_tm
+    if mascara_oli.any():
+        base_oli = msavi_valido.loc[f'{CLIM_VEG_INICIO}-01-01':f'{CLIM_VEG_FIN}-12-01']
+        clim_oli = base_oli.groupby(base_oli.index.month).mean()
+        std_oli = (base_oli - base_oli.index.month.map(clim_oli)).std()
+        tramo_oli = msavi_valido.loc[mascara_oli]
+        z_todos.loc[mascara_oli] = (
+            (tramo_oli - tramo_oli.index.month.map(clim_oli)) / std_oli
+        )
+
     v['z_msavi'] = z_todos.where(v['mes_cerrado'], np.nan)
     v['z_msavi_preliminar'] = z_todos.where(~v['mes_cerrado'], np.nan)
 
@@ -354,7 +377,7 @@ def graficar(df, veg):
          'Mar MAS caliente: pico +2.51 °C  →  peor mes 5,788 damnificados',
          None, 'DAÑO MENOR'),
         ('2016-07', '2017-10', 'NIÑO COSTERO 2017',
-         'Mar MPULSO caliente: pico +2.03 °C  →  peor mes 72,965 damnificados',
+         'Mar MENOS caliente: pico +2.03 °C  →  peor mes 72,965 damnificados',
          DESASTRES['Niño costero 2017'], 'EL BOSQUE CONFIRMA'),
     ]
 
@@ -533,7 +556,7 @@ def main():
               f'-> {dias:+d} dias')
 
         if not r['tiene_etapa2']:
-            print('    ETAPA 2        : NO DISPONIBLE (Landsat 8 arranca en 2013)')
+            print('    ETAPA 2        : NO DISPONIBLE (anterior a Landsat 5 en Piura, 1985)')
         elif r['emision_etapa2'] is not None:
             d2 = (fecha - r['emision_etapa2']).days
             cola = (f'-> {d2:+d} dias (ANTES del desastre)' if d2 > 0
@@ -596,9 +619,9 @@ def main():
     con_etapa2 = [r for r in cerrados if r['desastre'] and r['tiene_etapa2']]
     n_etapa2 = len(con_etapa2)
     anios = ', '.join(f'{r["inicio"]:%Y}' for r in con_etapa2) or 'ninguno'
-    print(f'1. LA n REAL DE LA ETAPA 2 ES {n_etapa2}, NO {tp1}.')
-    print('   Landsat 8 arranca en 2013: 1983, 1998 y 2008 no tienen Etapa 2.')
-    print('   Con SINPAD actualizado a 2026-06, 2023 ya entra formalmente.')
+    print(f'1. LA n REAL DE LA ETAPA 2 ES {n_etapa2} DE {tp1} EVENTOS CON DAÑO.')
+    print('   Landsat 5-9 cubre Piura de forma continua desde 1985 (42 años):')
+    print('   solo el FEN 1982-83 carece de cobertura Landsat a 30 m en Piura.')
     print(f'   Eventos con daño Y con Etapa 2 disponible: {anios}.')
     print('   Detecta el 100% de DESASTRES MAYORES (>=10,000 damnif./mes).\n')
 

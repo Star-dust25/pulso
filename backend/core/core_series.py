@@ -36,6 +36,8 @@
 
 import ee
 
+COL_LANDSAT5 = 'LANDSAT/LT05/C02/T1_L2'
+COL_LANDSAT7 = 'LANDSAT/LE07/C02/T1_L2'
 COL_LANDSAT8 = 'LANDSAT/LC08/C02/T1_L2'
 COL_LANDSAT9 = 'LANDSAT/LC09/C02/T1_L2'
 COL_OISST = 'NOAA/CDR/OISST/V2_1'
@@ -76,11 +78,8 @@ def escalar_reflectancia(imagen):
 
 def anadir_indices(imagen):
     """
-    NDMI: humedad de la vegetacion/suelo    (NIR - SWIR1) / (NIR + SWIR1)
-    MSAVI: vigor vegetal robusto a suelo desnudo (clave en bosque seco)
-
-    El orden importa: enmascarar_nubes() y escalar_reflectancia() deben
-    haberse aplicado antes, o los indices salen de enteros crudos.
+    NDMI y MSAVI para sensores OLI / OLI-2 (Landsat 8 y 9: 2013+).
+    Bandas OLI: Red = SR_B4, NIR = SR_B5, SWIR1 = SR_B6.
     """
     ndmi = imagen.normalizedDifference(['SR_B5', 'SR_B6']).rename('NDMI')
 
@@ -90,6 +89,43 @@ def anadir_indices(imagen):
     ).rename('MSAVI')
 
     return imagen.addBands([ndmi, msavi])
+
+
+def anadir_indices_tm(imagen):
+    """
+    NDMI y MSAVI para sensores TM / ETM+ (Landsat 5 y 7: 1984-2012).
+    Bandas TM/ETM+: Red = SR_B3, NIR = SR_B4, SWIR1 = SR_B5.
+    """
+    ndmi = imagen.normalizedDifference(['SR_B4', 'SR_B5']).rename('NDMI')
+
+    msavi = imagen.expression(
+        '(2 * NIR + 1 - sqrt(pow((2 * NIR + 1), 2) - 8 * (NIR - RED))) / 2',
+        {'NIR': imagen.select('SR_B4'), 'RED': imagen.select('SR_B3')}
+    ).rename('MSAVI')
+
+    return imagen.addBands([ndmi, msavi])
+
+
+def coleccion_landsat_tm_cruda(fecha_inicio, fecha_fin, region):
+    """Constelacion historica Landsat 5 TM + Landsat 7 ETM+ C2 L2 (1985-2012)."""
+    c5 = (ee.ImageCollection(COL_LANDSAT5)
+          .filterDate(fecha_inicio, fecha_fin)
+          .filterBounds(region))
+    c7 = (ee.ImageCollection(COL_LANDSAT7)
+          .filterDate(fecha_inicio, fecha_fin)
+          .filterBounds(region))
+    return c5.merge(c7)
+
+
+def coleccion_landsat_tm_limpia(fecha_inicio, fecha_fin, region):
+    """Landsat 5 + 7 C2 L2, sin nubes, escalado, con NDMI y MSAVI listos."""
+    return (
+        coleccion_landsat_tm_cruda(fecha_inicio, fecha_fin, region)
+        .map(enmascarar_nubes)
+        .map(escalar_reflectancia)
+        .map(anadir_indices_tm)
+        .select(['NDMI', 'MSAVI'])
+    )
 
 
 def coleccion_landsat_cruda(fecha_inicio, fecha_fin, region):
@@ -214,8 +250,26 @@ def serie_sst_anual(anio, region_nino12, region_local, escala=25000):
 # Serie mensual: ANDES y MONTES (vegetacion)
 # ------------------------------------------------------------
 
+BBOX_ANDES_REGIONAL = (-80.1, -5.75, -79.15, -4.50)
+BBOX_PIURA_REGIONAL = (-81.6, -6.5, -79.0, -4.0)
+
+
+def mascara_ecosistema(ruta_asset, campo, valores):
+    """
+    Devuelve la mascara raster binaria de una lista de clases de ECO_REGION
+    sin invocar fc.geometry() en el servidor (evita el limite de agregaciones
+    concurrentes de Earth Engine al combinarse con BBox constantes).
+    """
+    fc = ee.FeatureCollection(ruta_asset).filter(
+        ee.Filter.inList(campo, ee.List(valores))
+    )
+    return ee.Image.constant(1).clipToCollection(fc).mask()
+
+
 def serie_vegetacion_anual(anio, geom_andes, geom_montes,
-                           escala_andes=60, escala_montes=200):
+                           escala_andes=60, escala_montes=200,
+                           mask_andes=None, mask_montes=None,
+                           mes_inicio=1, mes_fin=12):
     """
     Media mensual de NDMI (paramo+bofedal) y MSAVI (bosque seco costero).
     Si un mes no tiene escenas utiles tras la mascara de nubes, devuelve null:
@@ -246,15 +300,24 @@ def serie_vegetacion_anual(anio, geom_andes, geom_montes,
     escena en un borde (ej. dic-2026: n_escenas=1, cobertura_montes=0.019)
     queda identificado y puede descartarse antes de contaminar el Z-score.
     """
-    meses = ee.List.sequence(1, 12)
-    region_total = geom_andes.union(geom_montes, 1000)
+    meses = ee.List.sequence(mes_inicio, mes_fin)
+    usar_mascara = (mask_andes is not None) and (mask_montes is not None)
+    bbox_reg = ee.Geometry.BBox(*BBOX_PIURA_REGIONAL)
+    reg_andes = ee.Geometry.BBox(*BBOX_ANDES_REGIONAL)
+    reg_montes = bbox_reg
+    region_busqueda = (bbox_reg
+                       if usar_mascara
+                       else geom_andes.union(geom_montes, 1000))
+    usar_tm = int(anio) < 2013
 
     def por_mes(m):
         m = ee.Number(m)
         inicio = ee.Date.fromYMD(anio, m, 1)
         fin = inicio.advance(1, 'month')
 
-        col = coleccion_landsat_limpia(inicio, fin, region_total)
+        col = (coleccion_landsat_tm_limpia(inicio, fin, region_busqueda)
+               if usar_tm
+               else coleccion_landsat_limpia(inicio, fin, region_busqueda))
         n = col.size()
 
         # Si el mes esta vacio, generamos una imagen totalmente enmascarada
@@ -262,21 +325,38 @@ def serie_vegetacion_anual(anio, geom_andes, geom_montes,
         vacio = ee.Image.constant([0, 0]).rename(['NDMI', 'MSAVI']).selfMask()
         img = ee.Image(ee.Algorithms.If(n.gt(0), col.median(), vacio))
 
-        bandas_andes = img.select('NDMI').addBands(
-            img.select('NDMI').mask().rename('cobertura_andes')
-        )
-        v_andes = bandas_andes.reduceRegion(
-            reducer=ee.Reducer.mean(), geometry=geom_andes,
-            scale=escala_andes, maxPixels=1e10, bestEffort=True, tileScale=4
-        )
+        if usar_mascara:
+            ndmi_a = img.select('NDMI').updateMask(mask_andes)
+            cob_a = (img.select('NDMI').mask().unmask(0)
+                     .updateMask(mask_andes).rename('cobertura_andes'))
+            v_andes = ndmi_a.addBands(cob_a).reduceRegion(
+                reducer=ee.Reducer.mean(), geometry=reg_andes,
+                scale=escala_andes, maxPixels=1e10, bestEffort=True, tileScale=4
+            )
 
-        bandas_montes = img.select('MSAVI').addBands(
-            img.select('MSAVI').mask().rename('cobertura_montes')
-        )
-        v_montes = bandas_montes.reduceRegion(
-            reducer=ee.Reducer.mean(), geometry=geom_montes,
-            scale=escala_montes, maxPixels=1e10, bestEffort=True, tileScale=4
-        )
+            msavi_m = img.select('MSAVI').updateMask(mask_montes)
+            cob_m = (img.select('MSAVI').mask().unmask(0)
+                     .updateMask(mask_montes).rename('cobertura_montes'))
+            v_montes = msavi_m.addBands(cob_m).reduceRegion(
+                reducer=ee.Reducer.mean(), geometry=reg_montes,
+                scale=escala_montes, maxPixels=1e10, bestEffort=True, tileScale=4
+            )
+        else:
+            bandas_andes = img.select('NDMI').addBands(
+                img.select('NDMI').mask().rename('cobertura_andes')
+            )
+            v_andes = bandas_andes.reduceRegion(
+                reducer=ee.Reducer.mean(), geometry=geom_andes,
+                scale=escala_andes, maxPixels=1e10, bestEffort=True, tileScale=4
+            )
+
+            bandas_montes = img.select('MSAVI').addBands(
+                img.select('MSAVI').mask().rename('cobertura_montes')
+            )
+            v_montes = bandas_montes.reduceRegion(
+                reducer=ee.Reducer.mean(), geometry=geom_montes,
+                scale=escala_montes, maxPixels=1e10, bestEffort=True, tileScale=4
+            )
 
         return ee.Feature(None, {
             'anio': anio,

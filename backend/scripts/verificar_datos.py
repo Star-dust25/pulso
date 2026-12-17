@@ -55,7 +55,7 @@ CARPETA = os.path.join(CARPETA_BACKEND, 'data', 'datos')
 # nombre -> (claves de unicidad, primer año esperado, etiqueta)
 ESPERADO = {
     'serie_sst.csv': (['anio', 'mes'], 1982, 'SST'),
-    'serie_vegetacion.csv': (['anio', 'mes'], 2013, 'VEGETACION'),
+    'serie_vegetacion.csv': (['anio', 'mes'], 1985, 'VEGETACION'),
     'serie_reservorios.csv': (['reservorio', 'anio', 'mes'], 2013,
                               'RESERVORIOS'),
     'serie_subzonas.csv': (['provincia', 'anio', 'mes'], 2013, 'SUBZONAS'),

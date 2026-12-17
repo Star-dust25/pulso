@@ -122,20 +122,63 @@
             <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm">
               <div class="text-[12px] font-semibold tracking-wide text-[#1D1D1F]/60 dark:text-[#AAAAAA] uppercase mb-3">Método Tradicional (ICEN)</div>
               <div class="text-4xl font-bold text-[#1D1D1F] dark:text-white mb-3 tracking-tighter">−5 días</div>
-              <div class="text-[14px] text-slate-600 dark:text-slate-400 leading-relaxed">El diagnóstico oficial habría llegado 5 días <strong class="text-slate-700 dark:text-slate-300">después</strong> del desastre principal.</div>
+              <div class="text-[14px] text-slate-600 dark:text-slate-400 leading-relaxed">El diagnóstico oficial por 3 medias móviles habría llegado 5 días <strong class="text-slate-700 dark:text-slate-300">después</strong> del desborde de 2017.</div>
             </div>
             <!-- Card 2 -->
             <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm">
               <div class="text-[12px] font-semibold tracking-wide text-[#1D1D1F]/60 dark:text-[#AAAAAA] uppercase mb-3">PULSO Etapa 1 (Océano)</div>
               <div class="text-4xl font-bold text-[#1D1D1F] dark:text-white mb-3 tracking-tighter">+68 días</div>
-              <div class="text-[14px] text-slate-600 dark:text-slate-400 leading-relaxed">La alerta oceánica se encendió el 18 de enero. Da mucho tiempo, pero acarrea el riesgo de ser una falsa alarma.</div>
+              <div class="text-[14px] text-slate-600 dark:text-slate-400 leading-relaxed">En 2017 se activó el 18 de enero (y en 1997–98 con <strong class="text-slate-700 dark:text-slate-300">+320 días</strong>). Da margen temprano, pero sola tiene 22 % de precisión.</div>
             </div>
             <!-- Card 3 -->
             <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm">
               <div class="text-[12px] font-semibold tracking-wide text-[#1D1D1F]/60 dark:text-[#AAAAAA] uppercase mb-3">PULSO Etapa 2 (Territorio)</div>
-              <div class="text-4xl font-bold text-[#1D1D1F] dark:text-white mb-3 tracking-tighter">+26 días</div>
-              <div class="text-[14px] text-slate-600 dark:text-slate-400 leading-relaxed">El satélite Landsat 8 detectó el verdor anómalo en tierra firme el 1 de marzo. <strong class="text-slate-700 dark:text-slate-300">El peligro quedó confirmado.</strong></div>
+              <div class="text-4xl font-bold text-[#1D1D1F] dark:text-white mb-3 tracking-tighter">+26 a +28 d</div>
+              <div class="text-[14px] text-slate-600 dark:text-slate-400 leading-relaxed">Confirmó <strong class="text-slate-700 dark:text-slate-300">+26 días antes</strong> en 2017 (z = +3.21 σ) y <strong class="text-slate-700 dark:text-slate-300">+28 días antes</strong> en el Mega-Niño 1997–98 (z = +4.29 σ).</div>
             </div>
+          </div>
+
+          <!-- Tabla resumen multi-evento 1982-2026 -->
+          <div class="mt-6 bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm overflow-x-auto">
+            <div class="text-[12px] font-semibold tracking-wide text-[#1D1D1F]/60 dark:text-[#AAAAAA] uppercase mb-4">
+              Validación retrospectiva sobre grandes eventos (1982–2026 · 32 episodios cerrados evaluables)
+            </div>
+            <table class="w-full text-left text-[13.5px] border-collapse min-w-[560px]">
+              <thead>
+                <tr class="border-b border-slate-200/80 dark:border-white/10 text-slate-500 dark:text-slate-400">
+                  <th class="pb-2.5 font-semibold">Evento histórico</th>
+                  <th class="pb-2.5 font-semibold">Etapa 1 (OISST)</th>
+                  <th class="pb-2.5 font-semibold">Etapa 2 (Landsat 5–9, 30 m)</th>
+                  <th class="pb-2.5 font-semibold text-right">Resultado</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200/60 dark:divide-white/5 text-slate-700 dark:text-slate-300">
+                <tr>
+                  <td class="py-3 font-medium text-[#1D1D1F] dark:text-white">FEN 1982–83 (01-may-1983)</td>
+                  <td class="py-3 font-mono">+244 días</td>
+                  <td class="py-3 text-slate-500 dark:text-slate-400">Sin cobertura 30 m (previo a Landsat 5 en Piura)</td>
+                  <td class="py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">Detectado (Etapa 1)</td>
+                </tr>
+                <tr>
+                  <td class="py-3 font-medium text-[#1D1D1F] dark:text-white">Mega-Niño 1997–98 (01-mar-1998)</td>
+                  <td class="py-3 font-mono">+320 días</td>
+                  <td class="py-3"><span class="font-mono font-semibold text-[#1D1D1F] dark:text-white">+28 días</span> (ene-1998, z = +4.29 σ)</td>
+                  <td class="py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">Confirmado a tiempo</td>
+                </tr>
+                <tr>
+                  <td class="py-3 font-medium text-[#1D1D1F] dark:text-white">Niño Costero 2017 (27-mar-2017)</td>
+                  <td class="py-3 font-mono">+68 días</td>
+                  <td class="py-3"><span class="font-mono font-semibold text-[#1D1D1F] dark:text-white">+26 días</span> (feb-2017, z = +3.21 σ)</td>
+                  <td class="py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">Confirmado a tiempo</td>
+                </tr>
+                <tr>
+                  <td class="py-3 font-medium text-[#1D1D1F] dark:text-white">Yaku / Niño Costero 2023–24</td>
+                  <td class="py-3 font-mono">+12 días</td>
+                  <td class="py-3"><span class="font-mono">−47 días</span> vs. Yaku (abr-2023, z = +3.05 σ)</td>
+                  <td class="py-3 text-right font-semibold text-amber-600 dark:text-amber-400">Tardío ante ciclón súbito</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
 
@@ -145,15 +188,15 @@
           <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm">
             <h4 class="font-bold text-[#1D1D1F] dark:text-white text-lg mb-3 tracking-tight">Complemento, no reemplazo</h4>
             <p class="text-[14px] text-slate-600 dark:text-slate-400 leading-relaxed">
-              PULSO no compite con el ENFEN. Los índices oficiales están diseñados para <strong class="text-[#1D1D1F] dark:text-slate-200">diagnosticar</strong> el clima global de manera retrospectiva. PULSO está diseñado para la <strong class="text-[#1D1D1F] dark:text-slate-200">acción inmediata</strong> y localizada.
+              PULSO no compite con el ENFEN. Los índices oficiales están diseñados para <strong class="text-[#1D1D1F] dark:text-slate-200">diagnosticar</strong> el clima oceánico con rigor retrospectivo. PULSO acopla 42 años de respuesta territorial en el bosque seco para <strong class="text-[#1D1D1F] dark:text-slate-200">filtrar falsas alarmas marinas</strong> (25 descartadas, 0 falsos positivos en Alerta Roja).
             </p>
           </div>
           <!-- Limits -->
           <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm">
-            <h4 class="font-bold text-[#1D1D1F] dark:text-white text-lg mb-3 tracking-tight">Limitaciones del modelo</h4>
+            <h4 class="font-bold text-[#1D1D1F] dark:text-white text-lg mb-3 tracking-tight">Limitaciones declaradas</h4>
             <ul class="text-[14px] text-slate-600 dark:text-slate-400 list-disc pl-4 space-y-2">
-              <li><strong class="text-[#1D1D1F] dark:text-slate-200">Historial corto:</strong> El satélite requerido para la Etapa 2 opera desde 2013, excluyendo los Niños de 1983 y 1998 de la data de entrenamiento.</li>
-              <li><strong class="text-[#1D1D1F] dark:text-slate-200">Relación probada:</strong> Pese a ello, la regla se cumple: a mayor verdor anómalo detectado, mayor magnitud del desastre posterior.</li>
+              <li><strong class="text-[#1D1D1F] dark:text-slate-200">Cobertura satelital desde 1985:</strong> La constelación armonizada Landsat 5/7/8/9 cubre 6 de los 7 episodios con daño (incluyendo 1997–98, 2017 y 2023–24); solo 1982–83 es previo a Landsat 5 en Piura.</li>
+              <li><strong class="text-[#1D1D1F] dark:text-slate-200">Intercambio precisión vs. sensibilidad:</strong> PULSO detecta el 100 % de los desastres mayores (4/4), pero no emite Alerta Roja en 3 desastres menores (2008, 2015–16 y 2025) ni anticipa ciclones sinópticos rápidos como Yaku.</li>
             </ul>
           </div>
         </div>

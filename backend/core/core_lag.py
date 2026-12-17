@@ -113,10 +113,26 @@ def desestacionalizar(serie):
     return serie - climatologia
 
 
+def desestacionalizar_por_era(serie, anio_corte_oli=2013):
+    """
+    Resta la climatologia mensual dentro de cada familia de sensor
+    (TM/ETM+ < 2013 vs. OLI/OLI-2 >= 2013) para evitar un escalon
+    artificial por diferencia de banda espectral NIR.
+    """
+    salida = pd.Series(np.nan, index=serie.index, dtype=float)
+    for mascara in (serie.index.year < anio_corte_oli,
+                    serie.index.year >= anio_corte_oli):
+        tramo = serie.loc[mascara]
+        if tramo.notna().sum() >= 12:
+            clim = tramo.groupby(tramo.index.month).transform('mean')
+            salida.loc[mascara] = tramo - clim
+    return salida
+
+
 def preparar(df):
     salida = df.copy()
-    salida['anom_ndmi_andes'] = desestacionalizar(salida['ndmi_andes'])
-    salida['anom_msavi_montes'] = desestacionalizar(salida['msavi_montes'])
+    salida['anom_ndmi_andes'] = desestacionalizar_por_era(salida['ndmi_andes'])
+    salida['anom_msavi_montes'] = desestacionalizar_por_era(salida['msavi_montes'])
     if 'agua_poechos' in salida.columns:
         salida['anom_poechos'] = desestacionalizar(salida['agua_poechos'])
     return salida
