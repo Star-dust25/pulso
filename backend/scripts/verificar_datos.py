@@ -58,11 +58,12 @@ ESPERADO = {
     'serie_vegetacion.csv': (['anio', 'mes'], 2013, 'VEGETACION'),
     'serie_reservorios.csv': (['reservorio', 'anio', 'mes'], 2013,
                               'RESERVORIOS'),
+    'serie_subzonas.csv': (['provincia', 'anio', 'mes'], 2013, 'SUBZONAS'),
 }
 
 # Columnas que son identificadores, no mediciones: no tiene sentido
 # medirles la cobertura de datos.
-COLUMNAS_CLAVE = ('anio', 'mes', 'reservorio', 'fecha')
+COLUMNAS_CLAVE = ('anio', 'mes', 'reservorio', 'provincia', 'fecha')
 
 
 def auditar(nombre, claves, anio_inicio, etiqueta):

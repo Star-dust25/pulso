@@ -29,14 +29,14 @@
     MONTES: {
       titulo: "Vigor Vegetal Bosque Seco (MSAVI)",
       unidad: "",
-      sensor: "Landsat 8 C2 L2",
-      res: "30 m nativo · Compuesto mediano, remuestreado para el visor",
+      sensor: "Landsat 8–9 C2 L2",
+      res: "30 m nativo · Revisita 8 días · Compuesto mediano",
     },
     ANDES: {
       titulo: "Humedad del Páramo (NDMI)",
       unidad: "",
-      sensor: "Landsat 8 C2 L2",
-      res: "30 m nativo · Compuesto mediano, remuestreado para el visor",
+      sensor: "Landsat 8–9 C2 L2",
+      res: "30 m nativo · Revisita 8 días · Compuesto mediano",
     },
   };
 

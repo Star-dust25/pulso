@@ -37,6 +37,7 @@
 import ee
 
 COL_LANDSAT8 = 'LANDSAT/LC08/C02/T1_L2'
+COL_LANDSAT9 = 'LANDSAT/LC09/C02/T1_L2'
 COL_OISST = 'NOAA/CDR/OISST/V2_1'
 
 FACTOR_ESCALA_OISST = 0.01          # centesimas de grado -> grados C
@@ -91,12 +92,28 @@ def anadir_indices(imagen):
     return imagen.addBands([ndmi, msavi])
 
 
+def coleccion_landsat_cruda(fecha_inicio, fecha_fin, region):
+    """
+    Constelacion Landsat 8 (OLI, 2013+) + Landsat 9 (OLI-2, oct-2021+).
+
+    OLI-2 es un clon radiometrico de OLI en Coleccion 2 Nivel 2 (mismas
+    bandas SR_B3..SR_B6, mismo factor 0.0000275 - 0.2 y misma banda
+    QA_PIXEL) desfasado 8 dias en orbita, reduciendo la revisita efectiva
+    de 16 a 8 dias sin alterar la linea base ni el umbral z(MSAVI).
+    """
+    c8 = (ee.ImageCollection(COL_LANDSAT8)
+          .filterDate(fecha_inicio, fecha_fin)
+          .filterBounds(region))
+    c9 = (ee.ImageCollection(COL_LANDSAT9)
+          .filterDate(fecha_inicio, fecha_fin)
+          .filterBounds(region))
+    return c8.merge(c9)
+
+
 def coleccion_landsat_limpia(fecha_inicio, fecha_fin, region):
-    """Landsat 8 L2, sin nubes, escalado, con NDMI y MSAVI listos."""
+    """Landsat 8 + 9 C2 L2, sin nubes, escalado, con NDMI y MSAVI listos."""
     return (
-        ee.ImageCollection(COL_LANDSAT8)
-        .filterDate(fecha_inicio, fecha_fin)
-        .filterBounds(region)
+        coleccion_landsat_cruda(fecha_inicio, fecha_fin, region)
         .map(enmascarar_nubes)
         .map(escalar_reflectancia)
         .map(anadir_indices)

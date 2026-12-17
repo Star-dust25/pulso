@@ -60,11 +60,11 @@ import ee
 # en el path) o como modulo suelto dentro de core/.
 try:
     from core.core_series import (
-        COL_LANDSAT8, enmascarar_nubes, escalar_reflectancia,
+        coleccion_landsat_cruda, enmascarar_nubes, escalar_reflectancia,
     )
 except ImportError:
     from core_series import (
-        COL_LANDSAT8, enmascarar_nubes, escalar_reflectancia,
+        coleccion_landsat_cruda, enmascarar_nubes, escalar_reflectancia,
     )
 
 UMBRAL_AGUA = 0.0        # MNDWI > 0  -> agua
@@ -110,9 +110,7 @@ def serie_reservorio_anual(anio, envolvente, escala=ESCALA_RESERVORIO):
         inicio = ee.Date.fromYMD(anio, m, 1)
         fin = inicio.advance(1, 'month')
 
-        col = (ee.ImageCollection(COL_LANDSAT8)
-               .filterDate(inicio, fin)
-               .filterBounds(envolvente)
+        col = (coleccion_landsat_cruda(inicio, fin, envolvente)
                .map(enmascarar_nubes)
                .map(escalar_reflectancia))
         n = col.size()

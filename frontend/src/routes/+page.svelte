@@ -5,6 +5,7 @@
   import ThresholdBar from "$lib/components/ThresholdBar.svelte";
   import EvolutionChart from "$lib/components/EvolutionChart.svelte";
   import MsaviBarChart from "$lib/components/MsaviBarChart.svelte";
+  import SubzonesPanel from "$lib/components/SubzonesPanel.svelte";
   import UpdateModal from "$lib/components/UpdateModal.svelte";
   import SubscribeAlerts from "$lib/components/SubscribeAlerts.svelte";
   import { fade } from "svelte/transition";
@@ -168,7 +169,7 @@
         { element: '#msavi-detalles', popover: { title: 'Detalles de Confirmación', description: 'Indica si el evento está finalmente confirmado en territorio peruano basándose en los datos mensuales.' } }
       ]}
     >
-      <div class="flex flex-col md:flex-row justify-between gap-8 py-2">
+      <div class="grid grid-cols-1 md:grid-cols-[1fr_1px_1fr] items-stretch gap-8 py-2">
         <!-- Threshold 1: Precursor Oceánico -->
         <!--
           maxVal=5.0, no 4.0. En agosto de 2026 el precursor llego a +3.84 °C
@@ -212,15 +213,30 @@
           valorTexto="{data.z_msavi > 0 ? '+' : ''}{data.z_msavi.toFixed(2)} σ"
           estadoActivo={data.etapa2_activa}
           estadoTexto={data.etapa2_activa ? "CONFIRMA" : "NO CONFIRMA"}
-          umbralTexto="Anomalía z(MSAVI) ≥ {data.umbral_msavi} (mes cerrado, cob. ≥ {Math.round((data.cobertura_minima_msavi ?? 0.15) * 100)}%)"
+          umbralTexto="z(MSAVI) ≥ +{data.umbral_msavi} σ (mes cerrado)"
           fechaTexto="{data.fecha_msavi}{data.cobertura_msavi != null ? ` (${Math.round(data.cobertura_msavi * 100)}% área útil)` : ''}"
-          fuenteTexto="NASA (Landsat 8)"
+          fuenteTexto="NASA / USGS (Landsat 8–9)"
           state={data.etapa2_activa ? "alerta" : "normal"}
           theme="green"
           tourIdPrefix="msavi"
         />
       </div>
     </DashboardContainer>
+
+    {#if data.subzonas?.disponible}
+      <div class="mt-12">
+        <DashboardContainer
+          titulo="Desagregación Territorial del Bosque Seco"
+          subtitulo="Respuesta z(MSAVI) por provincia de Piura sobre su fracción de bosque seco, evitando que el litoral árido diluya las lluvias tempranas del piedemonte."
+          tourSteps={[
+            { element: '#subzonas-resumen', popover: { title: 'Conteo Provincial', description: 'Resume cuántas de las 8 provincias de Piura ya superan el umbral de confirmación (+1.5 σ) o entraron en vigilancia (+0.75 σ).' } },
+            { element: '#subzonas-grid', popover: { title: 'Gradiente Costa–Piedemonte', description: 'Cada tarjeta compara el bosque seco de una provincia contra su propia climatología 2013–2025 usando la constelación Landsat 8–9.' } }
+          ]}
+        >
+          <SubzonesPanel subzonas={data.subzonas} />
+        </DashboardContainer>
+      </div>
+    {/if}
     {/if}
 
     {#if activeTab === "graficos"}

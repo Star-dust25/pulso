@@ -40,6 +40,7 @@ jobs:
           python scripts/construir_series.py
           python scripts/construir_serie_diaria.py
           python scripts/construir_reservorios.py
+          python scripts/construir_subzonas.py
           python scripts/verificar_datos.py
           python scripts/backtest_fen.py
           python scripts/validar_icen.py --refrescar

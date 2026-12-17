@@ -7,6 +7,7 @@ from core.core_alerta import (
     UMBRAL_PRECURSOR, UMBRAL_MSAVI, UMBRAL_MAGNITUD,
     COBERTURA_MINIMA_MONTES,
 )
+from core.core_subzonas import estado_subzonas
 
 router = APIRouter()
 
@@ -17,6 +18,7 @@ router = APIRouter()
 # uvicorn tras cualquier actualizacion de datos.
 cache_alerta = TTLCache(maxsize=1, ttl=1800)
 cache_msavi = TTLCache(maxsize=1, ttl=3600)
+cache_subzonas = TTLCache(maxsize=1, ttl=3600)
 
 # Ventana del grafico de evolucion, en dias, RELATIVA al ultimo dato.
 #
@@ -69,6 +71,16 @@ def get_alerta_data():
 @cached(cache_msavi)
 def get_msavi_data():
     return serie_msavi()
+
+
+@cached(cache_subzonas)
+def get_subzonas_data():
+    return estado_subzonas()
+
+
+@router.get("/subzonas")
+def get_subzonas():
+    return get_subzonas_data()
 
 
 @router.get("/estado")
@@ -180,4 +192,5 @@ def get_estado():
         # del año en curso o sin escenas utiles: es informacion honesta
         # (mes no observado), no un cero.
         "msavi_mensual": msavi_mensual,
+        "subzonas": get_subzonas_data(),
     }
