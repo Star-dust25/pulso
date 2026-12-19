@@ -214,12 +214,12 @@ def main():
         guardar_estado(nuevo_registro)
         return
 
-    tiene_clave = subs.resend_api_key() is not None
+    tiene_clave = subs.tiene_despacho_correo()
     enviados = 0
     for correo in destinatarios:
         asunto, html = construir_boletin(diag, correo)
         if not tiene_clave:
-            print(f'[Alerta · Simulación sin RESEND_API_KEY] -> {correo} | {asunto}')
+            print(f'[Alerta · Simulación sin credenciales de correo] -> {correo} | {asunto}')
             continue
         ok, info = subs.enviar_correo(correo, asunto, html)
         if ok:

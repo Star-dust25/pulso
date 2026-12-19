@@ -76,7 +76,16 @@ def get_baja(email: str = Query(...), token: str = Query(...)):
 @router.get("/salud")
 def salud_suscripciones():
     activos = subs.listar_suscriptores_activos()
+    g_user, _ = subs.gmail_credenciales()
+    tiene_resend = subs.resend_api_key() is not None
+    canal = (
+        "gmail"
+        if g_user is not None
+        else ("resend" if tiene_resend else "ninguno")
+    )
     return {
-        "resend_configurado": subs.resend_api_key() is not None,
+        "resend_configurado": tiene_resend,
+        "gmail_configurado": g_user is not None,
+        "canal_envio": canal,
         "total_activos": len(activos),
     }

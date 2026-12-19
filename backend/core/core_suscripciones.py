@@ -14,13 +14,19 @@
 # ============================================================
 
 import datetime as dt
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
+from email.utils import formataddr
 import hashlib
 import hmac
 import json
 import os
 import re
+import smtplib
 import sqlite3
+import ssl
 import tempfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -46,6 +52,27 @@ def resend_from():
     return os.environ.get(
         'RESEND_FROM', 'PULSO Alertas <onboarding@resend.dev>'
     ).strip()
+
+
+def gmail_credenciales():
+    """Devuelve (correo_gmail, app_password_sin_espacios) o (None, None).
+    Permite despachar correos reales a CUALQUIER destinatario externo sin
+    comprar ni configurar un dominio propio en Resend."""
+    usuario = normalizar_email(os.environ.get('GMAIL_USER', ''))
+    # Google muestra las contraseñas de aplicacion en 4 bloques con espacios
+    # ('abcd efgh ijkl mnop'); los eliminamos automaticamente.
+    clave = re.sub(r'\s+', '', os.environ.get('GMAIL_APP_PASSWORD') or '')
+    if usuario and len(clave) >= 12:
+        return usuario, clave
+    return None, None
+
+
+def frontend_relay_url():
+    base = (
+        os.environ.get('PULSO_FRONTEND_URL')
+        or 'https://pulso-self-tau.vercel.app'
+    ).strip().rstrip('/')
+    return f'{base}/relay-correo' if base else None
 
 
 def public_base_url():
@@ -241,7 +268,92 @@ def listar_contactos_resend():
     return salida
 
 
+def _enviar_gmail_smtp_directo(usuario, clave_app, destinatario, asunto, html):
+    msg = MIMEMultipart('alternative')
+    msg['Subject'] = asunto
+    msg['From'] = formataddr(('PULSO Alertas', usuario))
+    msg['To'] = destinatario
+    msg.attach(MIMEText(html, 'html', 'utf-8'))
+
+    contexto = ssl.create_default_context()
+    with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=10, context=contexto) as srv:
+        srv.login(usuario, clave_app)
+        srv.sendmail(usuario, [destinatario], msg.as_string())
+    return True, {'canal': 'gmail-smtp-directo'}
+
+
+def _enviar_gmail_via_relay(usuario, clave_app, destinatario, asunto, html):
+    """Render Free bloquea los puertos TCP 25/465/587 salientes. En ese entorno
+    enviamos la orden firmada con HMAC por HTTPS (puerto 443) al endpoint
+    serverless /relay-correo de Vercel, donde el puerto 465 esta abierto."""
+    url = frontend_relay_url()
+    secreto = (os.environ.get('RESEND_API_KEY') or os.environ.get('PULSO_SECRET') or '').strip()
+    if not url or not secreto:
+        return False, 'Falta RESEND_API_KEY o PULSO_FRONTEND_URL para usar el relay HTTPS'
+
+    cuerpo = json.dumps({
+        'gmail_user': usuario,
+        'gmail_app_password': clave_app,
+        'from_name': 'PULSO Alertas',
+        'to': destinatario,
+        'subject': asunto,
+        'html': html,
+    }).encode('utf-8')
+
+    ts = str(int(time.time()))
+    mensaje_firma = f'{ts}.{cuerpo.decode("utf-8")}'.encode('utf-8')
+    firma = hmac.new(secreto.encode('utf-8'), mensaje_firma, hashlib.sha256).hexdigest()
+
+    req = urllib.request.Request(
+        url,
+        data=cuerpo,
+        headers={
+            'Content-Type': 'application/json',
+            'X-Pulso-Timestamp': ts,
+            'X-Pulso-Signature': firma,
+            'User-Agent': 'PULSO-Backend/2.0',
+        },
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            datos = json.loads(resp.read().decode('utf-8', errors='replace') or '{}')
+            if datos.get('ok'):
+                return True, {'canal': 'gmail-relay-https', 'id': datos.get('messageId')}
+            return False, datos.get('error', 'Error desconocido en relay')
+    except urllib.error.HTTPError as e:
+        detalle = e.read().decode('utf-8', errors='replace')
+        return False, f'Relay HTTP {e.code}: {detalle[:200]}'
+    except Exception as e:
+        return False, f'Relay error: {e}'
+
+
+def tiene_despacho_correo():
+    g_user, _ = gmail_credenciales()
+    return (g_user is not None) or (resend_api_key() is not None)
+
+
 def enviar_correo(destinatario, asunto, html):
+    """Prioriza Gmail (entrega a cualquier correo externo sin requerir dominio
+    propio) y cae a Resend /emails si no se configuro Gmail."""
+    g_user, g_pass = gmail_credenciales()
+    if g_user and g_pass:
+        # En GitHub Actions o PC local el puerto 465 esta abierto -> SMTP directo.
+        # En Render Free (variable RENDER presente) el puerto 465 esta bloqueado ->
+        # usamos directamente el relay HTTPS 443 en Vercel sin esperar timeout.
+        en_render = bool(os.environ.get('RENDER'))
+        if not en_render:
+            try:
+                return _enviar_gmail_smtp_directo(g_user, g_pass, destinatario, asunto, html)
+            except Exception as err_smtp:
+                ok_rel, info_rel = _enviar_gmail_via_relay(
+                    g_user, g_pass, destinatario, asunto, html
+                )
+                if ok_rel:
+                    return True, info_rel
+                return False, f'SMTP: {err_smtp} | {info_rel}'
+        return _enviar_gmail_via_relay(g_user, g_pass, destinatario, asunto, html)
+
     datos, err = _resend_request(
         'POST',
         '/emails',
@@ -310,11 +422,14 @@ def suscribir(email, resumen_estado=None, base_url=None):
 
     ok_local = _guardar_sqlite(limpio, activo=True)
     tiene_resend = resend_api_key() is not None
+    tiene_correo = tiene_despacho_correo()
     ok_resend = False
     correo_enviado = False
 
     if tiene_resend:
         ok_resend, _ = _registrar_contacto_resend(limpio)
+
+    if tiene_correo:
         html = html_confirmacion_suscripcion(
             limpio, resumen_estado=resumen_estado, base_url=base_url
         )
