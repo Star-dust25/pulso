@@ -357,7 +357,7 @@ def _dibujar_lamina_comparativa(df, veg, casos, suptitulo, nombre_archivo,
     import matplotlib.dates as mdates
 
     AZUL, ROJO, NARANJA, GRIS = '#1f3a5f', '#c0392b', '#e67e22', '#95a5a6'
-    fig, ejes = plt.subplots(2, 2, figsize=(15, 8), sharey='row')
+    fig, ejes = plt.subplots(2, 2, figsize=(15, 8), sharey='row', sharex='col')
 
     # Calcular limites comunes limpios si no se fuerzan
     if ymax_sst is None:
@@ -380,6 +380,7 @@ def _dibujar_lamina_comparativa(df, veg, casos, suptitulo, nombre_archivo,
         # --- Panel superior: ETAPA 1 ---
         ax = ejes[0][col]
         z = df.loc[ini:fin]
+        x_ini, x_fin = z.index[0], z.index[-1]
         ax.plot(z.index, z['anomalia'], lw=0.6, color='#d5dbdb',
                 label='Anomalia diaria' if col == 0 else None)
         ax.plot(z.index, z['precursor'], lw=2.6, color=AZUL,
@@ -389,6 +390,7 @@ def _dibujar_lamina_comparativa(df, veg, casos, suptitulo, nombre_archivo,
         ax.axhline(UMBRAL_MAGNITUD, ls=':', lw=1.3, color=ROJO,
                    label=f'Umbral magnitud (+{UMBRAL_MAGNITUD})' if col == 0 else None)
         ax.axhline(0, lw=0.6, color='gray')
+        ax.set_xlim(x_ini, x_fin)
         ax.set_ylim(-1.4, ymax_sst)
         if desastre is not None:
             ax.axvline(desastre, color=ROJO, lw=2.6)
@@ -399,15 +401,18 @@ def _dibujar_lamina_comparativa(df, veg, casos, suptitulo, nombre_archivo,
         if col == 0:
             ax.set_ylabel('ETAPA 1\nAnomalia SST (°C)', fontsize=10)
             ax.legend(fontsize=7.5, loc='upper left')
+        ax.tick_params(labelbottom=True)
         ax.xaxis.set_major_formatter(mdates.DateFormatter('%b-%y'))
         ax.grid(alpha=0.2)
 
         # --- Panel inferior: ETAPA 2 ---
         ax = ejes[1][col]
-        zv = veg.loc[ini:fin, 'z_msavi'].dropna()
+        tramo_veg = veg.loc[ini:fin]
+        zv = tramo_veg['z_msavi'].dropna()
+        nubosos = tramo_veg.index[tramo_veg['z_msavi'].isna()]
+        ax.set_xlim(x_ini, x_fin)
         ax.set_ylim(-2.4, ymax_veg)
         if sin_landsat:
-            ax.set_xlim(z.index[0], z.index[-1])
             ax.axhline(UMBRAL_MSAVI, ls='--', lw=1.3, color=ROJO,
                        label=f'Umbral confirmacion (z={UMBRAL_MSAVI})'
                        if col == 0 else None)
@@ -423,7 +428,16 @@ def _dibujar_lamina_comparativa(df, veg, casos, suptitulo, nombre_archivo,
                               ec='#d5dbdb', lw=1.0))
         else:
             colores = [ROJO if x >= UMBRAL_MSAVI else GRIS for x in zv]
-            ax.bar(zv.index, zv.values, width=22, color=colores)
+            # align='edge' dibuja la barra dentro de su propio mes calendario
+            # [dia 1 .. dia 25], evitando que marzo invada visualmente febrero.
+            ax.bar(zv.index + pd.Timedelta(days=2), zv.values, width=24,
+                   align='edge', color=colores)
+            if len(nubosos):
+                ax.scatter(nubosos + pd.Timedelta(days=14),
+                           np.zeros(len(nubosos)), marker='x', s=28,
+                           color='#7f8c8d', linewidths=1.2, zorder=4,
+                           label='Mes nuboso (<15% area util)'
+                           if col == 0 else None)
             ax.axhline(UMBRAL_MSAVI, ls='--', lw=1.3, color=ROJO,
                        label=f'Umbral confirmacion (z={UMBRAL_MSAVI})'
                        if col == 0 else None)
