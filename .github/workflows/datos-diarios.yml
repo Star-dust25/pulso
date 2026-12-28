@@ -39,6 +39,7 @@ jobs:
           PULSO_PUBLIC_URL: ${{ secrets.PULSO_PUBLIC_URL }}
           GMAIL_USER: ${{ secrets.GMAIL_USER }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          SENAMHI_API_KEY: ${{ secrets.SENAMHI_API_KEY }}
           PYTHONPATH: ${{ github.workspace }}/backend
         working-directory: backend
         run: |
@@ -46,6 +47,7 @@ jobs:
           python scripts/construir_serie_diaria.py
           python scripts/construir_reservorios.py
           python scripts/construir_subzonas.py
+          python scripts/construir_hidrologia.py || true
           python scripts/verificar_datos.py
           python scripts/backtest_fen.py
           python scripts/validar_icen.py --refrescar

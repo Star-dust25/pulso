@@ -25,7 +25,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 import uvicorn
 
-from api import alerta, mapas, suscripciones
+from api import alerta, mapas, suscripciones, hidrologia
 
 app = FastAPI(title="PULSO API")
 
@@ -73,6 +73,7 @@ else:
 app.include_router(alerta.router, prefix="/api/alerta", tags=["Alerta"])
 app.include_router(mapas.router, prefix="/api/mapas", tags=["Mapas"])
 app.include_router(suscripciones.router, prefix="/api/suscripciones", tags=["Suscripciones"])
+app.include_router(hidrologia.router, prefix="/api/hidrologia", tags=["Hidrologia"])
 
 
 @app.get("/")

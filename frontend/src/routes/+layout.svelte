@@ -34,17 +34,28 @@
   // Navigation routes
   const navItems = [
     { path: "/", label: "Resumen" },
+    { path: "/hidrologia", label: "Río Piura" },
     { path: "/monitoreo", label: "Monitoreo Satelital" },
     { path: "/backtest", label: "Backtest" },
     { path: "/impacto", label: "Validación" },
   ];
+
+  // Fondo sutil por sección (modo claro y oscuro) para dar identidad visual sin perder contraste
+  let sectionBg = $derived.by(() => {
+    const p = $page.url.pathname;
+    if (p.startsWith("/hidrologia")) return "bg-[#DCE7F4] dark:bg-[#0D1624]";
+    if (p.startsWith("/monitoreo")) return "bg-[#DFECE6] dark:bg-[#0E1815]";
+    if (p.startsWith("/backtest")) return "bg-[#EEEAE2] dark:bg-[#181511]";
+    if (p.startsWith("/impacto")) return "bg-[#E4E6F2] dark:bg-[#131420]";
+    return "bg-[#E6EAF0] dark:bg-[#111318]";
+  });
 </script>
 
-<div class="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-black font-sans selection:bg-blue-500 selection:text-white transition-colors duration-300">
+<div class="min-h-screen flex flex-col {sectionBg} font-sans selection:bg-blue-500 selection:text-white transition-colors duration-500">
   
   <!-- Navbar Floating Pill -->
   <nav class="sticky top-4 z-50 mx-4 lg:mx-auto max-w-5xl mt-4 mb-8 transition-all duration-300">
-    <div class="bg-white/75 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border border-slate-200/60 dark:border-white/10 rounded-full shadow-sm px-4 sm:px-6 lg:px-8">
+    <div class="bg-white/90 dark:bg-[#1A1D24]/90 backdrop-blur-xl border border-slate-300/70 dark:border-white/12 rounded-full shadow-sm px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between items-center h-16 gap-6">
         
         <!-- Logo Clean -->

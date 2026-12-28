@@ -1,0 +1,249 @@
+# core_hidrologia.py
+# ============================================================
+# Etapa 3 de PULSO: Respuesta Hidrológica (Cuenca del Río Piura)
+#
+# Cierra la cadena física de PULSO:
+#   Etapa 1 (Mar / OISST) -> Etapa 2 (Bosque Seco / Landsat MSAVI)
+#   -> Etapa 3 (Tránsito de avenidas en el Río Piura / PECHP + SENAMHI)
+#
+# A diferencia de un monitor aislado de caudal, este módulo:
+#   1. Sigue el eje longitudinal Ñácara -> Tambogrande -> Piura (Sánchez Cerro)
+#      a partir de CSV oficiales descargables del PECHP / GORE Piura.
+#   2. Estima los aportes intermedios por tramo (diferencia de picos entre
+#      estaciones) y documenta los tiempos típicos de tránsito de la onda.
+#   3. Contrasta el episodio actual (2026) contra los picos oficiales del
+#      PECHP en El Niño Costero 2017 y Ciclón Yaku 2023.
+#   4. Transparenta la diferencia de aforos entre PECHP y SENAMHI y señala
+#      el vacío de monitoreo en Puente Independencia (Bajo Piura).
+# ============================================================
+
+import json
+import os
+import pandas as pd
+
+CARPETA_BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CARPETA_DATOS = os.path.join(CARPETA_BACKEND, 'data', 'datos')
+CSV_PECHP = os.path.join(CARPETA_DATOS, 'serie_hidrologia_pechp.csv')
+JSON_AVISOS_SENAMHI = os.path.join(CARPETA_DATOS, 'avisos_hidrologicos_senamhi.json')
+
+# Metadatos y umbrales operativos (m3/s) del eje longitudinal del Río Piura
+ESTACIONES_EJE_PIURA = [
+    {
+        'id': 'nacara',
+        'nombre': 'Puente Ñácara',
+        'ubicacion': 'Chulucanas (cuenca media)',
+        'orden': 1,
+        'amarillo': 500,
+        'naranja': 800,
+        'rojo': 1100,
+        'transito_siguiente': '6–10 h hasta Tambogrande',
+        'fuente': 'PECHP / GORE Piura',
+    },
+    {
+        'id': 'tambogrande',
+        'nombre': 'Tambogrande',
+        'ubicacion': 'Tramo medio del río Piura',
+        'orden': 2,
+        'amarillo': 500,
+        'naranja': 700,
+        'rojo': 1200,
+        'transito_siguiente': '14–20 h hasta ciudad de Piura',
+        'fuente': 'PECHP / GORE Piura',
+    },
+    {
+        'id': 'sanchez_cerro',
+        'nombre': 'Puente Sánchez Cerro',
+        'ubicacion': 'Ciudad de Piura',
+        'orden': 3,
+        'amarillo': 900,
+        'naranja': 1300,
+        'rojo': 1900,
+        'transito_siguiente': '7–8 h hacia Bajo Piura (sin aforo continuo)',
+        'fuente': 'PECHP / GORE Piura',
+    },
+]
+
+UMBRALES_POR_ID = {e['id']: e for e in ESTACIONES_EJE_PIURA}
+
+
+def clasificar_nivel(estacion_id, caudal):
+    if caudal is None or pd.isna(caudal):
+        return 'sin_dato'
+    meta = UMBRALES_POR_ID.get(estacion_id)
+    if not meta:
+        return 'informativo'
+    if caudal >= meta['rojo']:
+        return 'rojo'
+    if caudal >= meta['naranja']:
+        return 'naranja'
+    if caudal >= meta['amarillo']:
+        return 'amarillo'
+    return 'normal'
+
+
+def cargar_pechp():
+    if not os.path.exists(CSV_PECHP):
+        return pd.DataFrame()
+    df = pd.read_csv(CSV_PECHP, parse_dates=['fecha'])
+    for col in ('caudal_07h', 'promedio_24h', 'maximo_24h', 'precip_24h'):
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors='coerce')
+    # Valor representativo diario de crecida: maximo_24h si existe, si no caudal_07h o promedio_24h
+    df['caudal_pico'] = (
+        df['maximo_24h']
+        .combine_first(df['caudal_07h'])
+        .combine_first(df['promedio_24h'])
+    )
+    return df.sort_values(['fecha', 'estacion_id'])
+
+
+def _resumen_episodio(df, nombre, inicio, fin):
+    tramo = df[(df['fecha'] >= inicio) & (df['fecha'] <= fin)]
+    if tramo.empty:
+        return None
+    picos = {}
+    for est in ('nacara', 'tambogrande', 'sanchez_cerro'):
+        sub = tramo[tramo['estacion_id'] == est].dropna(subset=['caudal_pico'])
+        if sub.empty:
+            picos[est] = {'pico': None, 'fecha': None}
+        else:
+            idx = sub['caudal_pico'].idxmax()
+            picos[est] = {
+                'pico': round(float(sub.loc[idx, 'caudal_pico']), 1),
+                'fecha': sub.loc[idx, 'fecha'].strftime('%Y-%m-%d'),
+            }
+
+    aporte_medio = None
+    if picos['tambogrande']['pico'] is not None and picos['nacara']['pico'] is not None:
+        aporte_medio = round(picos['tambogrande']['pico'] - picos['nacara']['pico'], 1)
+    aporte_bajo = None
+    if picos['sanchez_cerro']['pico'] is not None and picos['tambogrande']['pico'] is not None:
+        aporte_bajo = round(picos['sanchez_cerro']['pico'] - picos['tambogrande']['pico'], 1)
+
+    return {
+        'nombre': nombre,
+        'ventana': f'{inicio} a {fin}',
+        'nacara': picos['nacara'],
+        'tambogrande': picos['tambogrande'],
+        'sanchez_cerro': picos['sanchez_cerro'],
+        'aporte_nacara_tambogrande': aporte_medio,
+        'aporte_tambogrande_piura': aporte_bajo,
+    }
+
+
+def resumen_hidrologia(dias_ventana=60):
+    df = cargar_pechp()
+    if df.empty:
+        return {
+            'disponible': False,
+            'motivo': 'Aún no se ha ejecutado backend/scripts/construir_hidrologia.py.',
+        }
+
+    ultima_fecha = df['fecha'].max()
+    anio_actual = int(ultima_fecha.year)
+
+    # 1. Estado actual por estacion del eje del Río Piura
+    estaciones = []
+    for meta in ESTACIONES_EJE_PIURA:
+        sub = df[df['estacion_id'] == meta['id']].dropna(subset=['caudal_pico'])
+        if sub.empty:
+            estaciones.append({**meta, 'ultimo_valor': None, 'fecha': None, 'nivel': 'sin_dato'})
+            continue
+        ult = sub.iloc[-1]
+        prev = sub.iloc[-2] if len(sub) >= 2 else None
+        val = round(float(ult['caudal_pico']), 1)
+        delta = round(val - float(prev['caudal_pico']), 1) if prev is not None else None
+        estaciones.append({
+            **meta,
+            'ultimo_valor': val,
+            'caudal_07h': round(float(ult['caudal_07h']), 1) if pd.notna(ult['caudal_07h']) else None,
+            'promedio_24h': round(float(ult['promedio_24h']), 1) if pd.notna(ult['promedio_24h']) else None,
+            'precip_24h': round(float(ult['precip_24h']), 1) if pd.notna(ult['precip_24h']) else None,
+            'delta_dia': delta,
+            'fecha': ult['fecha'].strftime('%Y-%m-%d'),
+            'nivel': clasificar_nivel(meta['id'], val),
+        })
+
+    # 2. Contexto del sistema (Poechos y Río Chira)
+    contexto_sistema = {}
+    for est_id, clave in (
+        ('poechos_volumen', 'poechos_volumen_mmc'),
+        ('poechos_entrada', 'poechos_entrada_m3s'),
+        ('chira_sullana', 'chira_sullana_m3s'),
+    ):
+        sub = df[df['estacion_id'] == est_id].dropna(subset=['caudal_pico'])
+        if not sub.empty:
+            ult = sub.iloc[-1]
+            contexto_sistema[clave] = {
+                'valor': round(float(ult['caudal_pico']), 1),
+                'fecha': ult['fecha'].strftime('%Y-%m-%d'),
+                'unidad': ult['unidad'] if pd.notna(ult['unidad']) else '',
+            }
+
+    # 3. Serie reciente alineada (ultimos N dias respecto a la ultima fecha)
+    desde = ultima_fecha - pd.Timedelta(days=dias_ventana)
+    rec = df[(df['fecha'] >= desde) & (df['estacion_id'].isin(['nacara', 'tambogrande', 'sanchez_cerro']))]
+    piv = rec.pivot_table(index='fecha', columns='estacion_id', values='caudal_pico', aggfunc='max').sort_index()
+    serie_reciente = []
+    for fecha, row in piv.iterrows():
+        n_val = round(float(row['nacara']), 1) if 'nacara' in row and pd.notna(row['nacara']) else None
+        t_val = round(float(row['tambogrande']), 1) if 'tambogrande' in row and pd.notna(row['tambogrande']) else None
+        p_val = round(float(row['sanchez_cerro']), 1) if 'sanchez_cerro' in row and pd.notna(row['sanchez_cerro']) else None
+        serie_reciente.append({
+            'fecha': fecha.strftime('%Y-%m-%d'),
+            'nacara': n_val,
+            'tambogrande': t_val,
+            'sanchez_cerro': p_val,
+        })
+
+    # 4. Comparativa historica oficial PECHP (2017 vs 2023 vs episodio actual)
+    comparativa = [
+        _resumen_episodio(df, 'El Niño Costero 2017', '2017-02-01', '2017-04-30'),
+        _resumen_episodio(df, 'Ciclón Yaku 2023', '2023-03-01', '2023-04-30'),
+        _resumen_episodio(df, f'Episodio actual (Nov–Dic {anio_actual})', f'{anio_actual}-11-01', f'{anio_actual}-12-31'),
+    ]
+    comparativa = [c for c in comparativa if c is not None]
+
+    # 5. Avisos SENAMHI si se pudieron descargar
+    senamhi_info = {'disponible': False, 'avisos': []}
+    if os.path.exists(JSON_AVISOS_SENAMHI):
+        try:
+            with open(JSON_AVISOS_SENAMHI, encoding='utf-8') as f:
+                sen_data = json.load(f)
+            senamhi_info = {
+                'disponible': True,
+                'actualizado': sen_data.get('actualizado'),
+                'avisos': sen_data.get('avisos', []),
+            }
+        except Exception:
+            pass
+
+    # Nivel global de la Etapa 3 (el mayor nivel activo entre las 3 estaciones)
+    prioridad = {'rojo': 4, 'naranja': 3, 'amarillo': 2, 'normal': 1, 'sin_dato': 0}
+    nivel_global = max((e['nivel'] for e in estaciones), key=lambda x: prioridad.get(x, 0))
+
+    return {
+        'disponible': True,
+        'ultima_fecha_pechp': ultima_fecha.strftime('%Y-%m-%d'),
+        'nivel_global': nivel_global,
+        'estaciones': estaciones,
+        'contexto_sistema': contexto_sistema,
+        'serie_reciente': serie_reciente,
+        'comparativa_historica': comparativa,
+        'senamhi': senamhi_info,
+        'brecha_bajo_piura': {
+            'estacion_faltante': 'Puente Independencia (Bajo Piura)',
+            'transito_estimado': '7–8 h aguas abajo de la ciudad de Piura',
+            'nota': (
+                'No existe aforo telemétrico público continuo aguas abajo de Piura; '
+                'se recomienda instrumentar Puente Independencia para estimar tiempos '
+                'de llegada y cotas de desborde hacia Catacaos y Cura Mori.'
+            ),
+        },
+        'nota_metodologica': (
+            'Datos oficiales diarios del Proyecto Especial Chira-Piura (PECHP / GORE Piura). '
+            'Se reporta el caudal máximo diario (MAXIMO24H) en el eje Ñácara → Tambogrande → '
+            'Puente Sánchez Cerro. Las diferencias observadas frente a SENAMHI (Puente Eguiguren) '
+            'responden a curvas de aforo y ubicaciones distintas que requieren actualización conjunta.'
+        ),
+    }
