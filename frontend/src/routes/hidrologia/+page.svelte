@@ -217,7 +217,7 @@
         </button>
 
         <div
-          class="absolute left-0 sm:left-1/2 sm:-translate-x-1/2 top-full mt-2.5 w-72 sm:w-80 p-4 rounded-2xl bg-white dark:bg-[#1E222B] border border-slate-300/80 dark:border-white/15 shadow-xl z-50 text-left transition-all duration-150
+          class="absolute right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 top-full mt-2.5 w-64 sm:w-80 max-w-[calc(100vw-2rem)] p-4 rounded-2xl bg-white dark:bg-[#1E222B] border border-slate-300/80 dark:border-white/15 shadow-xl z-50 text-left transition-all duration-150
             {mostrarInfoNiveles
               ? 'opacity-100 pointer-events-auto translate-y-0'
               : 'opacity-0 pointer-events-none -translate-y-1 group-hover:opacity-100 group-hover:pointer-events-auto group-hover:translate-y-0'}"
@@ -306,11 +306,11 @@
           </div>
 
           <!-- Tarjeta horizontal ultra limpia: Nombre | Barra multicolor por zonas | Caudal -->
-          <div class="bg-white dark:bg-[#1A1D24] rounded-2xl px-5 py-3 border border-slate-300/75 dark:border-white/10 shadow-xs">
+          <div class="min-w-0 bg-white dark:bg-[#1A1D24] rounded-2xl px-4 sm:px-5 py-3 border border-slate-300/75 dark:border-white/10 shadow-xs">
             <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-8">
               <!-- 1. Identidad del punto -->
-              <div class="lg:w-56 shrink-0">
-                <h2 class="text-[24px] font-bold text-[#1D1D1F] dark:text-white leading-none whitespace-nowrap">
+              <div class="lg:w-56 shrink-0 min-w-0">
+                <h2 class="text-xl sm:text-[24px] font-bold text-[#1D1D1F] dark:text-white leading-none sm:whitespace-nowrap">
                   {nombreVisible(est)}
                 </h2>
                 <p class="text-sm text-[#6E6E73] dark:text-[#98989D] mt-1 leading-snug">
@@ -319,7 +319,7 @@
               </div>
 
               <!-- 2. Estado y barra multicolor por zonas (Verde -> Amarillo -> Naranja -> Rojo) -->
-              <div class="flex-1 min-w-[240px] space-y-1.5">
+              <div class="flex-1 min-w-0 w-full space-y-1.5">
                 <div class="text-sm font-bold {st.textCls}">
                   {st.label}
                 </div>

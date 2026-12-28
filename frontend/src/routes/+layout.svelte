@@ -51,7 +51,7 @@
   });
 </script>
 
-<div class="min-h-screen flex flex-col {sectionBg} font-sans selection:bg-blue-500 selection:text-white transition-colors duration-500">
+<div class="min-h-screen flex flex-col overflow-x-clip {sectionBg} font-sans selection:bg-blue-500 selection:text-white transition-colors duration-500">
   
   <!-- Navbar Floating Pill -->
   <nav class="sticky top-4 z-50 mx-4 lg:mx-auto max-w-5xl mt-4 mb-8 transition-all duration-300">
