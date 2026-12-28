@@ -379,25 +379,25 @@
           </div>
         </div>
 
-        <!-- Conector intermedio compacto con corriente animada hacia abajo -->
-        <div class="grid grid-cols-[24px_1fr] sm:grid-cols-[32px_1fr] gap-3 sm:gap-4 h-7 items-center">
-          <div class="flex justify-center h-full">
-            <svg class="w-4 h-full" viewBox="0 0 16 28" aria-hidden="true">
+        <!-- Conector intermedio compacto con corriente animada hacia abajo (crece si el texto salta en móvil) -->
+        <div class="grid grid-cols-[24px_1fr] sm:grid-cols-[32px_1fr] gap-3 sm:gap-4 min-h-8 items-stretch">
+          <div class="flex justify-center">
+            <svg class="w-4 h-full min-h-[32px]" viewBox="0 0 16 32" preserveAspectRatio="none" aria-hidden="true">
               <line
-                x1="8" y1="0" x2="8" y2="23"
+                x1="8" y1="0" x2="8" y2="26"
                 stroke="currentColor"
                 class="{est.id === 'sanchez_cerro' ? 'text-amber-500/20' : 'text-blue-500/20'}"
                 stroke-width="3"
               />
               <line
-                x1="8" y1="0" x2="8" y2="23"
+                x1="8" y1="0" x2="8" y2="26"
                 stroke="currentColor"
                 class="river-flow-vertical {est.id === 'sanchez_cerro' ? 'text-amber-500/75' : 'text-blue-500'}"
                 stroke-width="2.5"
                 stroke-dasharray="4 6"
               />
               <path
-                d="M4.5 19 L8 25 L11.5 19"
+                d="M4.5 22 L8 28 L11.5 22"
                 fill="none"
                 stroke="currentColor"
                 class="{est.id === 'sanchez_cerro' ? 'text-amber-500/80' : 'text-blue-500'}"
@@ -407,7 +407,7 @@
               />
             </svg>
           </div>
-          <div class="text-sm text-[#6E6E73] dark:text-[#98989D]">
+          <div class="py-1.5 text-sm leading-snug text-[#6E6E73] dark:text-[#98989D] flex items-center">
             {textoBajada(est)}
           </div>
         </div>
@@ -500,8 +500,8 @@
               </div>
             </div>
 
-            <!-- Columnas fijas y compactas -->
-            <div class="grid grid-cols-3 gap-4 text-sm tabular-nums">
+            <!-- Columnas fijas y alineadas en una sola línea en móvil -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 items-end text-sm tabular-nums">
               <div>
                 <span class="text-xs text-[#86868B] block">Chulucanas</span>
                 <span class="font-bold text-[#1D1D1F] dark:text-white">{fmtNum(ep.nacara.pico)}</span>
@@ -511,7 +511,7 @@
                 <span class="font-bold text-[#1D1D1F] dark:text-white">{fmtNum(ep.tambogrande.pico)}</span>
               </div>
               <div class="text-right">
-                <span class="text-xs text-[#86868B] block">Ciudad de Piura</span>
+                <span class="text-xs text-[#86868B] block">Piura</span>
                 <span class="font-bold {esActual ? 'text-blue-600 dark:text-blue-400' : 'text-[#1D1D1F] dark:text-white'}">
                   {fmtNum(ep.sanchez_cerro.pico)}
                 </span>
@@ -524,11 +524,11 @@
 
     <!-- 4. Embalse Poechos y río Chira (ancho completo) -->
     <section class="bg-white dark:bg-[#1A1D24] rounded-3xl p-6 border border-slate-300/75 dark:border-white/10 shadow-xs space-y-4">
-      <div class="flex items-baseline justify-between gap-2">
+      <div class="flex items-baseline justify-between gap-3">
         <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1D1D1F] dark:text-white">
           Embalse Poechos y río Chira
         </h2>
-        <span class="text-xs font-medium text-[#86868B]">Cuenca vecina</span>
+        <span class="text-xs font-medium text-[#86868B] shrink-0 whitespace-nowrap">Cuenca vecina</span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-0 sm:divide-x divide-slate-200 dark:divide-white/10 tabular-nums">
