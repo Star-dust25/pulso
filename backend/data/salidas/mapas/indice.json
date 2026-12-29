@@ -1,11 +1,11 @@
 {
   "LITORAL__actual_2026": {
     "archivo": "LITORAL__actual_2026.png",
-    "kpi": 28.728,
+    "kpi": 28.755,
     "banda": "sst",
-    "desde": "2026-11-28",
-    "hasta": "2026-12-27",
-    "generado": "2026-12-28"
+    "desde": "2026-11-29",
+    "hasta": "2026-12-28",
+    "generado": "2026-12-29"
   },
   "LITORAL__nino_2023_24": {
     "archivo": "LITORAL__nino_2023_24.png",
@@ -49,11 +49,11 @@
   },
   "MONTES__actual_2026": {
     "archivo": "MONTES__actual_2026.png",
-    "kpi": 0.176,
+    "kpi": 0.2,
     "banda": "MSAVI",
-    "desde": "2026-09-29",
-    "hasta": "2026-12-27",
-    "generado": "2026-12-28"
+    "desde": "2026-09-30",
+    "hasta": "2026-12-28",
+    "generado": "2026-12-29"
   },
   "MONTES__nino_2023_24": {
     "archivo": "MONTES__nino_2023_24.png",
@@ -89,11 +89,11 @@
   },
   "ANDES__actual_2026": {
     "archivo": "ANDES__actual_2026.png",
-    "kpi": 0.034,
+    "kpi": 0.038,
     "banda": "NDMI",
-    "desde": "2026-09-29",
-    "hasta": "2026-12-27",
-    "generado": "2026-12-28"
+    "desde": "2026-09-30",
+    "hasta": "2026-12-28",
+    "generado": "2026-12-29"
   },
   "ANDES__nino_2023_24": {
     "archivo": "ANDES__nino_2023_24.png",
