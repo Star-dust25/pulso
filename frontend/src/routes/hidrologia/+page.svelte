@@ -276,7 +276,78 @@
 </svelte:head>
 
 <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-20 space-y-5">
-  <!-- Encabezado limpio sin subtítulo -->
+  <!-- 1. Avisos en vivo del SENAMHI (arriba del todo cuando hay alertas o lectura horaria activa) -->
+  {#if datos?.disponible && datos.senamhi?.disponible && (datos.senamhi.avisos?.length || datos.senamhi.nivel_nacara)}
+    <section class="space-y-4 pb-6" aria-label="Avisos en vivo del SENAMHI">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="relative flex h-3 w-3 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+          </span>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+            Avisos en vivo del SENAMHI
+          </h1>
+        </div>
+
+        {#if datos.senamhi.nivel_nacara}
+          <div class="sm:text-right shrink-0">
+            <div class="text-xs font-medium uppercase tracking-wider text-[#6E6E73] dark:text-[#98989D]">
+              Nivel del río en Ñácara
+            </div>
+            <div class="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white tabular-nums">
+              {datos.senamhi.nivel_nacara.nivel_m} m
+              <span class="text-sm font-medium text-[#6E6E73] dark:text-[#98989D] ml-1.5">
+                {formatFechaHora(datos.senamhi.nivel_nacara.fecha_hora)}
+              </span>
+            </div>
+          </div>
+        {/if}
+      </div>
+
+      {#if datos.senamhi.avisos?.length}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {#each datos.senamhi.avisos as av}
+            {@const c = colorAvisoSenamhi(av.nivel_codigo)}
+            <div class="bg-white dark:bg-[#1A1D24] rounded-2xl p-5 border {c.border} shadow-xs flex flex-col justify-between gap-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="relative flex h-2.5 w-2.5 shrink-0">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {c.ring}"></span>
+                      <span class="relative inline-flex rounded-full h-2.5 w-2.5 {c.dot}"></span>
+                    </span>
+                    <span class="text-sm font-bold {c.text}">{c.label}</span>
+                  </div>
+                  <h2 class="text-xl font-bold text-[#1D1D1F] dark:text-white leading-snug mt-1">
+                    {tituloEstacionSenamhi(av.estacion)}
+                  </h2>
+                </div>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                {#if av.ultimo_valor !== null && av.ultimo_valor !== undefined}
+                  <div class="flex items-baseline gap-1.5 tabular-nums">
+                    <span class="text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-white leading-none">
+                      {Math.round(av.ultimo_valor).toLocaleString("es-PE")}
+                    </span>
+                    <span class="text-sm font-medium text-[#86868B]">m³/s</span>
+                  </div>
+                {/if}
+                {#if av.ultima_hora}
+                  <span class="text-xs text-[#6E6E73] dark:text-[#98989D] text-right">
+                    {formatFechaHora(av.ultima_hora)}
+                  </span>
+                {/if}
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </section>
+  {/if}
+
+  <!-- 2. Encabezado Estado del río Piura (PECHP) -->
   <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
     <div class="flex items-center gap-2.5">
       <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-[#1D1D1F] dark:text-white">
@@ -514,79 +585,8 @@
       </div>
     </section>
 
-    <!-- 2. Avisos en vivo del SENAMHI (con el mismo peso visual que Estado del río Piura) -->
-    {#if datos.senamhi?.disponible && (datos.senamhi.avisos?.length || datos.senamhi.nivel_nacara)}
-      <section class="mt-24 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <span class="relative flex h-3 w-3 shrink-0">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-            </span>
-            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-white">
-              Avisos en vivo del SENAMHI
-            </h2>
-          </div>
-
-          {#if datos.senamhi.nivel_nacara}
-            <div class="sm:text-right shrink-0">
-              <div class="text-xs font-medium uppercase tracking-wider text-[#6E6E73] dark:text-[#98989D]">
-                Nivel del río en Ñácara
-              </div>
-              <div class="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white tabular-nums">
-                {datos.senamhi.nivel_nacara.nivel_m} m
-                <span class="text-sm font-medium text-[#6E6E73] dark:text-[#98989D] ml-1.5">
-                  {formatFechaHora(datos.senamhi.nivel_nacara.fecha_hora)}
-                </span>
-              </div>
-            </div>
-          {/if}
-        </div>
-
-        {#if datos.senamhi.avisos?.length}
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {#each datos.senamhi.avisos as av}
-              {@const c = colorAvisoSenamhi(av.nivel_codigo)}
-              <div class="bg-white dark:bg-[#1A1D24] rounded-2xl p-5 border {c.border} shadow-xs flex flex-col justify-between gap-4">
-                <div class="flex items-start justify-between gap-3">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                      <span class="relative flex h-2.5 w-2.5 shrink-0">
-                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {c.ring}"></span>
-                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 {c.dot}"></span>
-                      </span>
-                      <span class="text-sm font-bold {c.text}">{c.label}</span>
-                    </div>
-                    <h3 class="text-xl font-bold text-[#1D1D1F] dark:text-white leading-snug mt-1">
-                      {tituloEstacionSenamhi(av.estacion)}
-                    </h3>
-                  </div>
-                </div>
-
-                <div class="flex items-baseline justify-between gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
-                  {#if av.ultimo_valor !== null && av.ultimo_valor !== undefined}
-                    <div class="flex items-baseline gap-1.5 tabular-nums">
-                      <span class="text-3xl font-bold tracking-tight text-[#1D1D1F] dark:text-white leading-none">
-                        {Math.round(av.ultimo_valor).toLocaleString("es-PE")}
-                      </span>
-                      <span class="text-sm font-medium text-[#86868B]">m³/s</span>
-                    </div>
-                  {/if}
-                  {#if av.ultima_hora}
-                    <span class="text-xs text-[#6E6E73] dark:text-[#98989D] text-right">
-                      {formatFechaHora(av.ultima_hora)}
-                    </span>
-                  {/if}
-                </div>
-              </div>
-            {/each}
-          </div>
-        {/if}
-      </section>
-    {/if}
-
     <!-- 3. Gráfico de evolución -->
-    <section class="{datos.senamhi?.disponible && (datos.senamhi.avisos?.length || datos.senamhi.nivel_nacara) ? '' : 'mt-24'} bg-white dark:bg-[#1A1D24] rounded-3xl p-6 sm:p-7 border border-slate-300/75 dark:border-white/10 shadow-xs">
+    <section class="mt-12 bg-white dark:bg-[#1A1D24] rounded-3xl p-6 sm:p-7 border border-slate-300/75 dark:border-white/10 shadow-xs">
       <HydrologyChart data={datos.serie_reciente} />
     </section>
 
