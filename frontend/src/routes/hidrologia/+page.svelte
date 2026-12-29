@@ -276,8 +276,143 @@
 </svelte:head>
 
 <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-20 space-y-5">
+  {#if loading}
+    <div class="animate-pulse space-y-5" aria-busy="true" aria-label="Cargando datos del río Piura">
+      <!-- Skeleton 1: Avisos en vivo del SENAMHI -->
+      <div class="space-y-4 pb-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div class="h-3 w-3 rounded-full bg-slate-300/80 dark:bg-white/15 shrink-0"></div>
+            <div class="h-9 sm:h-10 w-72 sm:w-96 rounded-xl bg-slate-300/60 dark:bg-white/10"></div>
+          </div>
+          <div class="sm:text-right shrink-0 space-y-1.5">
+            <div class="h-3 w-36 sm:ml-auto rounded bg-slate-300/50 dark:bg-white/10"></div>
+            <div class="h-6 w-52 sm:ml-auto rounded-lg bg-slate-300/60 dark:bg-white/10"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {#each [0, 1, 2] as _}
+            <div class="bg-white dark:bg-[#1A1D24] rounded-2xl p-5 border border-slate-300/75 dark:border-white/10 shadow-xs flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <div class="h-2.5 w-2.5 rounded-full bg-slate-200 dark:bg-white/15 shrink-0"></div>
+                  <div class="h-4 w-20 rounded bg-slate-200/80 dark:bg-white/10"></div>
+                </div>
+                <div class="h-6 w-40 rounded-lg bg-slate-200/90 dark:bg-white/10 mt-2"></div>
+              </div>
+              <div class="flex items-baseline justify-between gap-2 pt-3 border-t border-slate-100 dark:border-white/10">
+                <div class="flex items-baseline gap-1.5">
+                  <div class="h-8 w-20 rounded-lg bg-slate-200/90 dark:bg-white/10"></div>
+                  <div class="h-4 w-8 rounded bg-slate-200/70 dark:bg-white/5"></div>
+                </div>
+                <div class="h-3.5 w-28 rounded bg-slate-200/70 dark:bg-white/5"></div>
+              </div>
+            </div>
+          {/each}
+        </div>
+      </div>
+
+      <!-- Skeleton 2: Estado del río Piura (PECHP) -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="h-9 sm:h-10 w-64 sm:w-80 rounded-xl bg-slate-300/60 dark:bg-white/10"></div>
+          <div class="w-7 h-7 rounded-full bg-blue-500/15 shrink-0"></div>
+        </div>
+        <div class="sm:text-right shrink-0 space-y-1.5">
+          <div class="h-3 w-32 sm:ml-auto rounded bg-slate-300/50 dark:bg-white/10"></div>
+          <div class="h-6 w-48 sm:ml-auto rounded-lg bg-slate-300/60 dark:bg-white/10"></div>
+        </div>
+      </div>
+
+      <!-- Leyenda flotante skeleton -->
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+        {#each [0, 1, 2, 3] as _}
+          <div class="inline-flex items-center gap-2">
+            <div class="w-2.5 h-2.5 rounded-full bg-slate-300/70 dark:bg-white/15"></div>
+            <div class="h-4 w-16 rounded bg-slate-300/55 dark:bg-white/10"></div>
+          </div>
+        {/each}
+      </div>
+
+      <!-- Cascada vertical skeleton (3 estaciones + conectores + Bajo Piura) -->
+      <div>
+        {#each [0, 1, 2] as idx}
+          <div class="grid grid-cols-[24px_1fr] sm:grid-cols-[32px_1fr] gap-3 sm:gap-4 items-stretch">
+            <div class="relative flex items-center justify-center">
+              {#if idx > 0}
+                <div class="absolute top-0 bottom-1/2 left-1/2 -translate-x-1/2 w-0.5 bg-slate-300/60 dark:bg-white/10"></div>
+              {/if}
+              <div class="absolute top-1/2 bottom-0 left-1/2 -translate-x-1/2 w-0.5 bg-slate-300/60 dark:bg-white/10"></div>
+              <div class="relative z-10 h-3.5 w-3.5 rounded-full bg-slate-300/80 dark:bg-white/15"></div>
+            </div>
+
+            <div class="min-w-0 bg-white dark:bg-[#1A1D24] rounded-2xl px-4 sm:px-5 py-3 border border-slate-300/75 dark:border-white/10 shadow-xs">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-8">
+                <div class="lg:w-56 shrink-0 space-y-2">
+                  <div class="h-6 w-44 rounded-lg bg-slate-200/90 dark:bg-white/10"></div>
+                  <div class="h-4 w-32 rounded bg-slate-200/70 dark:bg-white/5"></div>
+                </div>
+                <div class="flex-1 min-w-0 w-full space-y-2">
+                  <div class="h-4 w-20 rounded bg-slate-200/80 dark:bg-white/10"></div>
+                  <div class="h-3.5 w-full rounded-full bg-slate-200/80 dark:bg-white/10"></div>
+                  <div class="flex justify-between">
+                    <div class="h-3.5 w-4 rounded bg-slate-200/70 dark:bg-white/5"></div>
+                    <div class="h-3.5 w-20 rounded bg-slate-200/70 dark:bg-white/5"></div>
+                    <div class="h-3.5 w-16 rounded bg-slate-200/70 dark:bg-white/5"></div>
+                  </div>
+                </div>
+                <div class="lg:w-40 shrink-0 flex items-baseline lg:justify-end gap-1.5">
+                  <div class="h-7 w-20 rounded-lg bg-slate-200/90 dark:bg-white/10"></div>
+                  <div class="h-4 w-8 rounded bg-slate-200/70 dark:bg-white/5"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-[24px_1fr] sm:grid-cols-[32px_1fr] gap-3 sm:gap-4 min-h-8 items-center">
+            <div class="flex justify-center h-full">
+              <div class="w-0.5 h-full bg-slate-300/60 dark:bg-white/10"></div>
+            </div>
+            <div class="py-1.5">
+              <div class="h-3.5 w-56 sm:w-72 rounded bg-slate-300/50 dark:bg-white/10"></div>
+            </div>
+          </div>
+        {/each}
+
+        <!-- Bajo Piura skeleton -->
+        <div class="grid grid-cols-[24px_1fr] sm:grid-cols-[32px_1fr] gap-3 sm:gap-4 items-stretch">
+          <div class="relative flex items-center justify-center">
+            <div class="absolute top-0 bottom-1/2 left-1/2 -translate-x-1/2 w-0.5 bg-slate-300/60 dark:bg-white/10"></div>
+            <div class="relative z-10 h-3.5 w-3.5 rounded-full border-2 border-dashed border-slate-300/80 dark:border-white/20"></div>
+          </div>
+          <div class="bg-white/60 dark:bg-[#1A1D24]/60 rounded-2xl px-5 py-3 border border-dashed border-slate-400/60 dark:border-white/15 flex flex-wrap items-center justify-between gap-2">
+            <div class="h-4 w-48 rounded bg-slate-300/60 dark:bg-white/10"></div>
+            <div class="h-4 w-64 rounded bg-slate-300/50 dark:bg-white/10"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Skeleton 3: Evolución del caudal -->
+      <div class="mt-12 bg-white dark:bg-[#1A1D24] rounded-3xl p-6 sm:p-7 border border-slate-300/75 dark:border-white/10 shadow-xs space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="h-8 w-56 rounded-lg bg-slate-200/90 dark:bg-white/10"></div>
+          <div class="h-9 w-56 rounded-full bg-slate-200/70 dark:bg-white/10"></div>
+        </div>
+        <div class="h-60 w-full rounded-2xl bg-slate-200/55 dark:bg-white/5"></div>
+      </div>
+    </div>
+  {:else if error}
+    <div class="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-500/30 rounded-3xl p-6 text-red-700 dark:text-red-300 text-sm">
+      {error}
+    </div>
+  {:else if datos && !datos.disponible}
+    <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 rounded-3xl p-6 text-amber-800 dark:text-amber-200 text-sm">
+      {datos.motivo}
+    </div>
+  {:else if datos}
   <!-- 1. Avisos en vivo del SENAMHI (arriba del todo cuando hay alertas o lectura horaria activa) -->
-  {#if datos?.disponible && datos.senamhi?.disponible && (datos.senamhi.avisos?.length || datos.senamhi.nivel_nacara)}
+  {#if datos.senamhi?.disponible && (datos.senamhi.avisos?.length || datos.senamhi.nivel_nacara)}
     <section class="space-y-4 pb-6" aria-label="Avisos en vivo del SENAMHI">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div class="flex items-center gap-2.5">
@@ -384,31 +519,16 @@
         </div>
       </div>
     </div>
-    {#if datos?.disponible}
-      <div class="sm:text-right shrink-0">
-        <div class="text-xs font-medium uppercase tracking-wider text-[#6E6E73] dark:text-[#98989D]">
-          Último reporte PECHP
-        </div>
-        <div class="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white mt-0.5 tabular-nums">
-          {formatFecha(datos.ultima_fecha_pechp)}, 7:00 a. m.
-        </div>
+    <div class="sm:text-right shrink-0">
+      <div class="text-xs font-medium uppercase tracking-wider text-[#6E6E73] dark:text-[#98989D]">
+        Último reporte PECHP
       </div>
-    {/if}
+      <div class="text-lg sm:text-xl font-bold text-[#1D1D1F] dark:text-white mt-0.5 tabular-nums">
+        {formatFecha(datos.ultima_fecha_pechp)}, 7:00 a. m.
+      </div>
+    </div>
   </header>
 
-  {#if loading}
-    <div class="bg-white dark:bg-[#1C1C1E] rounded-3xl p-10 border border-slate-200/70 dark:border-white/10 text-center text-sm text-[#86868B]">
-      Cargando datos del río Piura…
-    </div>
-  {:else if error}
-    <div class="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-500/30 rounded-3xl p-6 text-red-700 dark:text-red-300 text-sm">
-      {error}
-    </div>
-  {:else if datos && !datos.disponible}
-    <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 rounded-3xl p-6 text-amber-800 dark:text-amber-200 text-sm">
-      {datos.motivo}
-    </div>
-  {:else if datos}
     <!-- Leyenda flotante de niveles arriba del recorrido -->
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-semibold text-[#1D1D1F] dark:text-[#E5E5EA]">
       <span class="inline-flex items-center gap-2">
