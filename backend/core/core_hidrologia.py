@@ -17,8 +17,11 @@
 #      el vacío de monitoreo en Puente Independencia (Bajo Piura).
 # ============================================================
 
+from datetime import datetime
 import json
 import os
+import unicodedata
+import urllib.request
 import pandas as pd
 
 CARPETA_BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +29,8 @@ CARPETA_DATOS = os.path.join(CARPETA_BACKEND, 'data', 'datos')
 CSV_PECHP = os.path.join(CARPETA_DATOS, 'serie_hidrologia_pechp.csv')
 CSV_SENAMHI = os.path.join(CARPETA_DATOS, 'serie_hidrologia_senamhi.csv')
 JSON_AVISOS_SENAMHI = os.path.join(CARPETA_DATOS, 'avisos_hidrologicos_senamhi.json')
+
+SENAMHI_BASE = 'https://interoperabilidad.senamhi.gob.pe/api'
 
 # Metadatos y umbrales operativos (m3/s) del eje longitudinal del Río Piura
 ESTACIONES_EJE_PIURA = [
@@ -132,6 +137,112 @@ def _resumen_episodio(df, nombre, inicio, fin):
     }
 
 
+def _normalizar_txt(texto):
+    if not texto:
+        return ''
+    s = unicodedata.normalize('NFKD', str(texto))
+    return ''.join(c for c in s if not unicodedata.combining(c)).upper()
+
+
+def _senamhi_get_vivo(path, api_key, timeout=8):
+    req = urllib.request.Request(
+        f'{SENAMHI_BASE}{path}',
+        headers={'User-Agent': 'PULSO/1.0', 'apikey': api_key},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        raw = json.loads(r.read().decode('utf-8'))
+    if isinstance(raw, dict) and raw.get('status'):
+        return raw.get('data')
+    return None
+
+
+def _cargar_senamhi_en_vivo():
+    """
+    Consulta en vivo la API oficial de interoperabilidad del SENAMHI
+    (protegida por el TTLCache de 30 min en api/hidrologia.py).
+    Devuelve None si no hay clave o si falla, para caer al respaldo local.
+    """
+    api_key = os.environ.get('SENAMHI_API_KEY', '').strip()
+    if not api_key:
+        return None
+
+    resultado = {
+        'disponible': False,
+        'en_vivo': True,
+        'actualizado': datetime.now().strftime('%Y-%m-%dT%H:%M:%S'),
+        'avisos': [],
+        'nivel_nacara': None,
+    }
+
+    try:
+        avisos = _senamhi_get_vivo('/hydrological-warnings/active', api_key) or []
+        piura = []
+        for a in avisos:
+            txt = _normalizar_txt(json.dumps(a, ensure_ascii=False))
+            if not any(k in txt for k in ('PIURA', 'CHIRA', 'EGUIGUREN', 'NACARA', 'TAMBOGRANDE')):
+                continue
+            aid = a.get('id')
+            detalle = None
+            try:
+                detalle = _senamhi_get_vivo(f'/hydrological-warnings/{aid}', api_key) if aid else None
+            except Exception:
+                detalle = None
+            fuente = detalle or a
+            hidro = fuente.get('hydrogram') or []
+            ult_pt = hidro[-1] if hidro else None
+            est = fuente.get('station') or {}
+            niv = fuente.get('level') or {}
+            piura.append({
+                'id': fuente.get('id'),
+                'numero': fuente.get('number'),
+                'titulo': fuente.get('title'),
+                'estacion': est.get('name'),
+                'codigo_estacion': est.get('code'),
+                'rio': (fuente.get('waterBody') or {}).get('name') if isinstance(fuente.get('waterBody'), dict) else fuente.get('waterBody'),
+                'nivel_codigo': niv.get('code'),
+                'nivel_nombre': niv.get('name'),
+                'nivel_color': niv.get('color'),
+                'tendencia': fuente.get('trend'),
+                'emision': fuente.get('emissionDate'),
+                'vigencia_hasta': fuente.get('endDate'),
+                'unidad': fuente.get('unit') or 'm3/s',
+                'ultimo_valor': (ult_pt or {}).get('value') or (fuente.get('lastReading') or {}).get('value'),
+                'ultima_hora': (ult_pt or {}).get('date') or (fuente.get('lastReading') or {}).get('date'),
+                'umbrales': fuente.get('thresholds'),
+            })
+        resultado['avisos'] = piura
+        resultado['disponible'] = True
+    except Exception:
+        pass
+
+    try:
+        ts = _senamhi_get_vivo('/stations/47E0415A/time-series', api_key)
+        if isinstance(ts, dict):
+            lecturas = []
+            for r in ts.get('readings') or []:
+                f_str, h_str = r.get('date'), r.get('time')
+                if not f_str or not h_str:
+                    continue
+                vals = {v.get('column'): v.get('value') for v in (r.get('values') or [])}
+                nv = vals.get('N_NIVELAGUA')
+                if nv is None:
+                    continue
+                try:
+                    dt = datetime.strptime(f'{f_str} {h_str}', '%d/%m/%Y %H:%M')
+                    lecturas.append((dt.strftime('%Y-%m-%dT%H:%M'), round(float(nv), 2)))
+                except (ValueError, TypeError):
+                    continue
+            if lecturas:
+                lecturas.sort()
+                fh, nv = lecturas[-1]
+                resultado['nivel_nacara'] = {'nivel_m': nv, 'fecha_hora': fh}
+                resultado['disponible'] = True
+    except Exception:
+        pass
+
+    return resultado if resultado['disponible'] else None
+
+
 def resumen_hidrologia(dias_ventana=60):
     df = cargar_pechp()
     if df.empty:
@@ -205,32 +316,34 @@ def resumen_hidrologia(dias_ventana=60):
     ]
     comparativa = [c for c in comparativa if c is not None]
 
-    # 5. Avisos SENAMHI y nivel horario en metros (Puente Ñácara)
-    senamhi_info = {'disponible': False, 'avisos': [], 'nivel_nacara': None}
-    if os.path.exists(JSON_AVISOS_SENAMHI):
-        try:
-            with open(JSON_AVISOS_SENAMHI, encoding='utf-8') as f:
-                sen_data = json.load(f)
-            senamhi_info['disponible'] = True
-            senamhi_info['actualizado'] = sen_data.get('actualizado')
-            senamhi_info['avisos'] = sen_data.get('avisos', [])
-        except Exception:
-            pass
-
-    if os.path.exists(CSV_SENAMHI):
-        try:
-            df_sen = pd.read_csv(CSV_SENAMHI)
-            df_sen['nivel_m'] = pd.to_numeric(df_sen['nivel_m'], errors='coerce')
-            sub_n = df_sen[(df_sen['estacion_id'] == 'nacara')].dropna(subset=['nivel_m'])
-            if not sub_n.empty:
-                ult_n = sub_n.sort_values('fecha_hora').iloc[-1]
+    # 5. Avisos SENAMHI y nivel horario en metros (en vivo con caché de 30 min, o respaldo local)
+    senamhi_info = _cargar_senamhi_en_vivo()
+    if senamhi_info is None:
+        senamhi_info = {'disponible': False, 'en_vivo': False, 'avisos': [], 'nivel_nacara': None}
+        if os.path.exists(JSON_AVISOS_SENAMHI):
+            try:
+                with open(JSON_AVISOS_SENAMHI, encoding='utf-8') as f:
+                    sen_data = json.load(f)
                 senamhi_info['disponible'] = True
-                senamhi_info['nivel_nacara'] = {
-                    'nivel_m': round(float(ult_n['nivel_m']), 2),
-                    'fecha_hora': str(ult_n['fecha_hora']),
-                }
-        except Exception:
-            pass
+                senamhi_info['actualizado'] = sen_data.get('actualizado')
+                senamhi_info['avisos'] = sen_data.get('avisos', [])
+            except Exception:
+                pass
+
+        if os.path.exists(CSV_SENAMHI):
+            try:
+                df_sen = pd.read_csv(CSV_SENAMHI)
+                df_sen['nivel_m'] = pd.to_numeric(df_sen['nivel_m'], errors='coerce')
+                sub_n = df_sen[(df_sen['estacion_id'] == 'nacara')].dropna(subset=['nivel_m'])
+                if not sub_n.empty:
+                    ult_n = sub_n.sort_values('fecha_hora').iloc[-1]
+                    senamhi_info['disponible'] = True
+                    senamhi_info['nivel_nacara'] = {
+                        'nivel_m': round(float(ult_n['nivel_m']), 2),
+                        'fecha_hora': str(ult_n['fecha_hora']),
+                    }
+            except Exception:
+                pass
 
     # Nivel global de la Etapa 3 (el mayor nivel activo entre las 3 estaciones)
     prioridad = {'rojo': 4, 'naranja': 3, 'amarillo': 2, 'normal': 1, 'sin_dato': 0}
