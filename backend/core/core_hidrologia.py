@@ -24,6 +24,7 @@ import pandas as pd
 CARPETA_BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARPETA_DATOS = os.path.join(CARPETA_BACKEND, 'data', 'datos')
 CSV_PECHP = os.path.join(CARPETA_DATOS, 'serie_hidrologia_pechp.csv')
+CSV_SENAMHI = os.path.join(CARPETA_DATOS, 'serie_hidrologia_senamhi.csv')
 JSON_AVISOS_SENAMHI = os.path.join(CARPETA_DATOS, 'avisos_hidrologicos_senamhi.json')
 
 # Metadatos y umbrales operativos (m3/s) del eje longitudinal del Río Piura
@@ -204,17 +205,30 @@ def resumen_hidrologia(dias_ventana=60):
     ]
     comparativa = [c for c in comparativa if c is not None]
 
-    # 5. Avisos SENAMHI si se pudieron descargar
-    senamhi_info = {'disponible': False, 'avisos': []}
+    # 5. Avisos SENAMHI y nivel horario en metros (Puente Ñácara)
+    senamhi_info = {'disponible': False, 'avisos': [], 'nivel_nacara': None}
     if os.path.exists(JSON_AVISOS_SENAMHI):
         try:
             with open(JSON_AVISOS_SENAMHI, encoding='utf-8') as f:
                 sen_data = json.load(f)
-            senamhi_info = {
-                'disponible': True,
-                'actualizado': sen_data.get('actualizado'),
-                'avisos': sen_data.get('avisos', []),
-            }
+            senamhi_info['disponible'] = True
+            senamhi_info['actualizado'] = sen_data.get('actualizado')
+            senamhi_info['avisos'] = sen_data.get('avisos', [])
+        except Exception:
+            pass
+
+    if os.path.exists(CSV_SENAMHI):
+        try:
+            df_sen = pd.read_csv(CSV_SENAMHI)
+            df_sen['nivel_m'] = pd.to_numeric(df_sen['nivel_m'], errors='coerce')
+            sub_n = df_sen[(df_sen['estacion_id'] == 'nacara')].dropna(subset=['nivel_m'])
+            if not sub_n.empty:
+                ult_n = sub_n.sort_values('fecha_hora').iloc[-1]
+                senamhi_info['disponible'] = True
+                senamhi_info['nivel_nacara'] = {
+                    'nivel_m': round(float(ult_n['nivel_m']), 2),
+                    'fecha_hora': str(ult_n['fecha_hora']),
+                }
         except Exception:
             pass
 

@@ -37,6 +37,18 @@
     aporte_tambogrande_piura: number | null;
   }
 
+  interface AvisoSenamhi {
+    id: number;
+    estacion?: string;
+    rio?: string;
+    nivel_codigo?: number;
+    nivel_nombre?: string;
+    nivel_color?: string;
+    ultimo_valor?: number | null;
+    ultima_hora?: string | null;
+    unidad?: string;
+  }
+
   interface HidrologiaResponse {
     disponible: boolean;
     motivo?: string;
@@ -51,7 +63,12 @@
       sanchez_cerro: number | null;
     }>;
     comparativa_historica: EpisodioComp[];
-    senamhi: { disponible: boolean; actualizado?: string; avisos: Array<Record<string, unknown>> };
+    senamhi: {
+      disponible: boolean;
+      actualizado?: string;
+      avisos: AvisoSenamhi[];
+      nivel_nacara?: { nivel_m: number; fecha_hora: string } | null;
+    };
     brecha_bajo_piura: {
       estacion_faltante: string;
       transito_estimado: string;
@@ -181,6 +198,26 @@
   function pctBarra(valor: number | null, maxEscala: number): number {
     if (valor === null || valor === undefined || maxEscala <= 0) return 0;
     return Math.min(100, Math.max(2, (valor / maxEscala) * 100));
+  }
+
+  function formatFechaHora(iso: string | null | undefined): string {
+    if (!iso) return "";
+    const [fechaPart, horaPart] = iso.split("T");
+    const f = formatFecha(fechaPart);
+    if (!horaPart) return f;
+    const [hh, mm] = horaPart.split(":");
+    const h = parseInt(hh, 10);
+    if (Number.isNaN(h)) return f;
+    const suf = h >= 12 ? "p. m." : "a. m.";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${f}, ${h12}:${mm} ${suf}`;
+  }
+
+  function colorAvisoSenamhi(code: number | undefined): { dot: string; text: string; label: string } {
+    if (code === 4) return { dot: "bg-red-500", text: "text-red-600 dark:text-red-400", label: "Nivel rojo" };
+    if (code === 3) return { dot: "bg-orange-500", text: "text-orange-600 dark:text-orange-400", label: "Riesgo alto" };
+    if (code === 2) return { dot: "bg-amber-400", text: "text-amber-600 dark:text-amber-400", label: "Preventivo" };
+    return { dot: "bg-emerald-500", text: "text-emerald-600 dark:text-emerald-400", label: "Normal" };
   }
 
   function fmtNum(v: number | null | undefined, sufijo = " m³/s"): string {
@@ -521,6 +558,55 @@
         {/each}
       </div>
     </section>
+
+    <!-- 3.5. Avisos hidrológicos vigentes del SENAMHI (API oficial) -->
+    {#if datos.senamhi?.disponible && (datos.senamhi.avisos?.length || datos.senamhi.nivel_nacara)}
+      <section class="bg-white dark:bg-[#1A1D24] rounded-3xl p-6 border border-slate-300/75 dark:border-white/10 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1D1D1F] dark:text-white">
+            Avisos hidrológicos vigentes (SENAMHI)
+          </h2>
+          {#if datos.senamhi.nivel_nacara}
+            <span class="text-sm font-medium text-[#6E6E73] dark:text-[#98989D] tabular-nums">
+              Nivel de agua en Ñácara: <strong class="text-[#1D1D1F] dark:text-white">{datos.senamhi.nivel_nacara.nivel_m} m</strong>
+            </span>
+          {/if}
+        </div>
+
+        {#if datos.senamhi.avisos?.length}
+          <div class="divide-y divide-slate-200/80 dark:divide-white/10">
+            {#each datos.senamhi.avisos as av}
+              {@const c = colorAvisoSenamhi(av.nivel_codigo)}
+              <div class="py-3 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0 {c.dot}"></span>
+                  <div class="min-w-0">
+                    <div class="text-base font-bold text-[#1D1D1F] dark:text-white truncate">
+                      {av.estacion ?? "Estación SENAMHI"}
+                    </div>
+                    <div class="text-xs sm:text-sm text-[#6E6E73] dark:text-[#98989D]">
+                      <span class="font-semibold {c.text}">{c.label}</span>
+                      {#if av.ultima_hora}
+                        <span class="ml-2">{formatFechaHora(av.ultima_hora)}</span>
+                      {/if}
+                    </div>
+                  </div>
+                </div>
+
+                {#if av.ultimo_valor !== null && av.ultimo_valor !== undefined}
+                  <div class="flex items-baseline gap-1.5 tabular-nums sm:text-right shrink-0 pl-5 sm:pl-0">
+                    <span class="text-2xl font-bold text-[#1D1D1F] dark:text-white">
+                      {Math.round(av.ultimo_valor).toLocaleString("es-PE")}
+                    </span>
+                    <span class="text-sm font-medium text-[#86868B]">m³/s</span>
+                  </div>
+                {/if}
+              </div>
+            {/each}
+          </div>
+        {/if}
+      </section>
+    {/if}
 
     <!-- 4. Embalse Poechos y río Chira (ancho completo) -->
     <section class="bg-white dark:bg-[#1A1D24] rounded-3xl p-6 border border-slate-300/75 dark:border-white/10 shadow-xs space-y-4">

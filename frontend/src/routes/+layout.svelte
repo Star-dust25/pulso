@@ -33,11 +33,11 @@
 
   // Navigation routes
   const navItems = [
-    { path: "/", label: "Resumen" },
-    { path: "/hidrologia", label: "Río Piura" },
-    { path: "/monitoreo", label: "Monitoreo Satelital" },
-    { path: "/backtest", label: "Backtest" },
-    { path: "/impacto", label: "Validación" },
+    { path: "/", label: "Resumen", nuevo: false },
+    { path: "/hidrologia", label: "Río Piura", nuevo: true },
+    { path: "/monitoreo", label: "Monitoreo Satelital", nuevo: false },
+    { path: "/backtest", label: "Backtest", nuevo: false },
+    { path: "/impacto", label: "Validación", nuevo: false },
   ];
 
   // Fondo sutil por sección (modo claro y oscuro) para dar identidad visual sin perder contraste
@@ -71,12 +71,22 @@
             {#each navItems as item}
               <a
                 href={item.path}
-                class="px-4 py-2 text-[14px] font-medium transition-all rounded-full
+                class="inline-flex items-center gap-1.5 px-4 py-2 text-[14px] font-medium transition-all rounded-full
                   {$page.url.pathname === item.path
                   ? 'bg-[#007AFF] text-white shadow-sm'
                   : 'text-[#1D1D1F]/60 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10'}"
               >
-                {item.label}
+                <span>{item.label}</span>
+                {#if item.nuevo}
+                  <span
+                    class="text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full leading-none
+                      {$page.url.pathname === item.path
+                      ? 'bg-white/25 text-white'
+                      : 'bg-blue-500/15 text-blue-600 dark:bg-blue-400/20 dark:text-blue-300'}"
+                  >
+                    Nuevo
+                  </span>
+                {/if}
               </a>
             {/each}
           </div>
@@ -154,13 +164,23 @@
           {#each navItems as item}
             <a
               href={item.path}
-              class="block px-5 py-3 text-[15px] font-medium rounded-2xl transition-all
+              class="flex items-center justify-between px-5 py-3 text-[15px] font-medium rounded-2xl transition-all
                 {$page.url.pathname === item.path
                 ? 'bg-[#007AFF] text-white'
                 : 'text-[#1D1D1F]/70 dark:text-[#AAAAAA] hover:bg-slate-100 dark:hover:bg-white/5'}"
               onclick={() => (isMobileMenuOpen = false)}
             >
-              {item.label}
+              <span>{item.label}</span>
+              {#if item.nuevo}
+                <span
+                  class="text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full leading-none
+                    {$page.url.pathname === item.path
+                    ? 'bg-white/25 text-white'
+                    : 'bg-blue-500/15 text-blue-600 dark:bg-blue-400/20 dark:text-blue-300'}"
+                >
+                  Nuevo
+                </span>
+              {/if}
             </a>
           {/each}
         </div>

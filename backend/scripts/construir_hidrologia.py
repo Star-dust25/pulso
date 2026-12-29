@@ -17,18 +17,18 @@
 #        - RESERVORIO POECHOS (volumen y entrada)
 #        - RÍO CHIRA (Sullana)
 #
-#   2. SENAMHI Observatorio (API REST oficial, horaria):
-#      https://servicios.senamhi.gob.pe/api
-#      -> backend/data/datos/serie_hidrologia_senamhi.csv
+#   2. SENAMHI Observatorio (API REST oficial de interoperabilidad):
+#      https://interoperabilidad.senamhi.gob.pe/api
+#      Requiere cabecera `apikey` desde la variable de entorno SENAMHI_API_KEY.
 #      -> backend/data/datos/avisos_hidrologicos_senamhi.json
-#      Requiere SENAMHI_API_KEY (gratuita en observatorio.senamhi.gob.pe)
-#      si el gateway exige autenticación; si SENAMHI está caído o sin clave,
-#      el script conserva lo previo y NO falla.
+#         (avisos vigentes de Piura/Chira + último caudal horario e hidrograma)
+#      -> backend/data/datos/serie_hidrologia_senamhi.csv
+#         (lecturas horarias de nivel de río en metros en Puente Ñácara)
 # ============================================================
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import csv
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 import io
 import json
 import os
@@ -43,11 +43,21 @@ CSV_SENAMHI = os.path.join(CARPETA_DATOS, 'serie_hidrologia_senamhi.csv')
 JSON_AVISOS_SENAMHI = os.path.join(CARPETA_DATOS, 'avisos_hidrologicos_senamhi.json')
 
 PECHP_BASE = 'https://servicios.regionpiura.gob.pe/datosh'
-SENAMHI_BASE = 'https://servicios.senamhi.gob.pe/api'
+SENAMHI_BASE = 'https://interoperabilidad.senamhi.gob.pe/api'
+
+# Estaciones automáticas SENAMHI en la cuenca del río Piura con serie horaria
+ESTACIONES_SENAMHI_HORARIAS = [
+    ('47E0415A', 'nacara', 'Puente Ñácara'),
+]
 
 CAMPOS_PECHP = [
     'fecha', 'estacion_id', 'estacion', 'cuenca', 'unidad',
     'caudal_07h', 'promedio_24h', 'maximo_24h', 'precip_24h',
+]
+
+CAMPOS_SENAMHI = [
+    'fecha_hora', 'estacion_id', 'station_code', 'estacion',
+    'nivel_m', 'lluvia_mmh',
 ]
 
 # Meses historicos clave para contrastar crecidas (FEN 2017 y Yaku 2023)
@@ -97,7 +107,7 @@ def _clasificar_estacion_pechp(cuenca, estacion):
     return None
 
 
-def _http_get_texto(url, headers=None, timeout=15):
+def _http_get_texto(url, headers=None, timeout=20):
     hdrs = dict(HEADERS_HTTP)
     if headers:
         hdrs.update(headers)
@@ -133,7 +143,6 @@ def descargar_dia_pechp(fkey):
     filas = []
     lector = csv.DictReader(io.StringIO(texto))
     for row in lector:
-        # Limpiar posibles espacios o BOM en cabeceras
         clean = {(_normalizar(k) if k else ''): (v.strip() if isinstance(v, str) else v)
                  for k, v in row.items()}
         cuenca = clean.get('CUENCA', '')
@@ -182,13 +191,11 @@ def actualizar_pechp():
     registros = leer_pechp_existente()
     fechas_existentes = {k[0] for k in registros}
 
-    # Ventana de meses a consultar: año actual + meses historicos clave (2017, 2023)
     meses_objetivo = list(MESES_HISTORICOS_REFERENCIA)
     for m in range(1, hoy.month + 1):
         meses_objetivo.append((hoy.year, m))
     meses_objetivo = sorted(set(meses_objetivo))
 
-    # Re-descargar ultimos 7 dias aunque existan (por correcciones tardias del PECHP)
     corte_refresco = (hoy - timedelta(days=7)).isoformat()
 
     fkeys_pendientes = []
@@ -217,40 +224,123 @@ def actualizar_pechp():
         print(f'[PECHP] Ya al día ({len(registros)} filas).')
 
 
+def _senamhi_get(path, api_key):
+    url = f'{SENAMHI_BASE}{path}'
+    raw = json.loads(_http_get_texto(url, headers={'apikey': api_key}, timeout=20))
+    if isinstance(raw, dict) and raw.get('status'):
+        return raw.get('data')
+    return None
+
+
 def actualizar_senamhi():
     """
-    Conector opcional para la API REST oficial del SENAMHI:
-      https://servicios.senamhi.gob.pe/api
-    Usa SENAMHI_API_KEY si esta definida en el entorno. Si el servicio
-    devuelve 401/403/503, reporta el motivo sin abortar la actualizacion.
+    Descarga desde la API oficial de interoperabilidad del SENAMHI:
+      1. Avisos hidrológicos vigentes de Piura y Chira (con detalle, último
+         caudal horario, umbrales y centros poblados).
+      2. Serie horaria de nivel de agua (m) en estaciones automáticas de Piura.
     """
     api_key = os.environ.get('SENAMHI_API_KEY', '').strip()
-    headers = {}
-    if api_key:
-        headers['X-API-Key'] = api_key
-        headers['Authorization'] = f'Bearer {api_key}'
+    if not api_key:
+        print('[SENAMHI] SENAMHI_API_KEY no definida; se conserva respaldo local.')
+        return
 
-    url_avisos = f'{SENAMHI_BASE}/hydrological-warnings/active'
+    # 1. Avisos hidrológicos vigentes en Piura / Chira
     try:
-        raw = json.loads(_http_get_texto(url_avisos, headers=headers, timeout=12))
-        if isinstance(raw, dict) and raw.get('status') and raw.get('data') is not None:
-            avisos = raw['data']
-            piura = [
-                a for a in avisos
-                if 'piura' in _normalizar(json.dumps(a, ensure_ascii=False))
-                or 'chira' in _normalizar(json.dumps(a, ensure_ascii=False))
-            ]
-            os.makedirs(CARPETA_DATOS, exist_ok=True)
-            with open(JSON_AVISOS_SENAMHI, 'w', encoding='utf-8') as f:
-                json.dump({'actualizado': date.today().isoformat(), 'avisos': piura}, f, ensure_ascii=False, indent=2)
-            print(f'[SENAMHI] OK: {len(piura)} avisos hidrológicos vigentes en Piura/Chira.')
-        else:
-            print('[SENAMHI] Respuesta sin datos activos; se conserva respaldo local.')
+        avisos = _senamhi_get('/hydrological-warnings/active', api_key) or []
+        piura_avisos = []
+        for a in avisos:
+            texto = _normalizar(json.dumps(a, ensure_ascii=False))
+            if not any(k in texto for k in ('PIURA', 'CHIRA', 'EGUIGUREN', 'NACARA', 'TAMBOGRANDE')):
+                continue
+            aid = a.get('id')
+            detalle = _senamhi_get(f'/hydrological-warnings/{aid}', api_key) if aid else None
+            fuente = detalle or a
+            hidrograma = fuente.get('hydrogram') or []
+            ultimo_punto = hidrograma[-1] if hidrograma else None
+            est = fuente.get('station') or {}
+            nivel = fuente.get('level') or {}
+            piura_avisos.append({
+                'id': fuente.get('id'),
+                'numero': fuente.get('number'),
+                'titulo': fuente.get('title'),
+                'estacion': est.get('name'),
+                'codigo_estacion': est.get('code'),
+                'rio': (fuente.get('waterBody') or {}).get('name') if isinstance(fuente.get('waterBody'), dict) else fuente.get('waterBody'),
+                'nivel_codigo': nivel.get('code'),
+                'nivel_nombre': nivel.get('name'),
+                'nivel_color': nivel.get('color'),
+                'tendencia': fuente.get('trend'),
+                'emision': fuente.get('emissionDate'),
+                'vigencia_hasta': fuente.get('endDate'),
+                'unidad': fuente.get('unit') or 'm3/s',
+                'ultimo_valor': (ultimo_punto or {}).get('value') or (fuente.get('lastReading') or {}).get('value'),
+                'ultima_hora': (ultimo_punto or {}).get('date') or (fuente.get('lastReading') or {}).get('date'),
+                'umbrales': fuente.get('thresholds'),
+                'hidrograma_reciente': hidrograma[-24:],
+            })
+
+        os.makedirs(CARPETA_DATOS, exist_ok=True)
+        payload = {
+            'actualizado': datetime.now().strftime('%Y-%m-%dT%H:%M:%S'),
+            'avisos': piura_avisos,
+        }
+        with open(JSON_AVISOS_SENAMHI, 'w', encoding='utf-8') as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        print(f'[SENAMHI] OK: {len(piura_avisos)} avisos hidrológicos vigentes en Piura/Chira.')
     except urllib.error.HTTPError as e:
-        nota = ' (configura SENAMHI_API_KEY en el entorno)' if e.code in (401, 403) else ''
-        print(f'[SENAMHI] Servicio no disponible por ahora (HTTP {e.code}){nota}. Se continúa con PECHP.')
+        nota = ' (revisa SENAMHI_API_KEY o IP autorizada en tu cuenta SENAMHI)' if e.code in (401, 403) else ''
+        print(f'[SENAMHI] Avisos no disponibles (HTTP {e.code}){nota}. Se conserva respaldo.')
     except Exception as e:
-        print(f'[SENAMHI] No se pudo consultar ahora ({e}). Se continúa con PECHP.')
+        print(f'[SENAMHI] Error consultando avisos ({e}). Se conserva respaldo.')
+
+    # 2. Lecturas horarias de nivel de río (m) en estaciones automáticas de Piura
+    try:
+        registros = {}
+        if os.path.exists(CSV_SENAMHI):
+            with open(CSV_SENAMHI, newline='', encoding='utf-8') as f:
+                for row in csv.DictReader(f):
+                    if row.get('fecha_hora') and row.get('estacion_id'):
+                        registros[(row['fecha_hora'], row['estacion_id'])] = row
+
+        nuevas = 0
+        for code, est_id, nombre in ESTACIONES_SENAMHI_HORARIAS:
+            ts = _senamhi_get(f'/stations/{code}/time-series', api_key)
+            if not isinstance(ts, dict):
+                continue
+            for r in ts.get('readings') or []:
+                f_str = r.get('date')
+                h_str = r.get('time')
+                if not f_str or not h_str:
+                    continue
+                try:
+                    dt = datetime.strptime(f'{f_str} {h_str}', '%d/%m/%Y %H:%M')
+                    fh = dt.strftime('%Y-%m-%dT%H:%M')
+                except ValueError:
+                    continue
+                vals = {v.get('column'): v.get('value') for v in (r.get('values') or [])}
+                nivel_m = _a_float(vals.get('N_NIVELAGUA'))
+                lluvia = _a_float(vals.get('N_LLUVIA'))
+                if nivel_m == '' and lluvia == '':
+                    continue
+                registros[(fh, est_id)] = {
+                    'fecha_hora': fh,
+                    'estacion_id': est_id,
+                    'station_code': code,
+                    'estacion': nombre,
+                    'nivel_m': nivel_m,
+                    'lluvia_mmh': lluvia,
+                }
+                nuevas += 1
+
+        if registros:
+            with open(CSV_SENAMHI, 'w', newline='', encoding='utf-8') as f:
+                w = csv.DictWriter(f, fieldnames=CAMPOS_SENAMHI)
+                w.writeheader()
+                for k in sorted(registros.keys()):
+                    w.writerow({c: registros[k].get(c, '') for c in CAMPOS_SENAMHI})
+            print(f'[SENAMHI] OK: {nuevas} lecturas horarias procesadas -> {len(registros)} filas en {CSV_SENAMHI}')
+    except Exception as e:
+        print(f'[SENAMHI] Error en serie horaria ({e}).')
 
 
 def main():
