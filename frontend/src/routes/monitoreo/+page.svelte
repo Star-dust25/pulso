@@ -160,6 +160,17 @@
   );
 
   let urlMapa = $derived(assetUrl(mapaActual?.url));
+  let mapaCargado = $state(false);
+  let mapaImgEl = $state<HTMLImageElement | null>(null);
+
+  $effect(() => {
+    urlMapa;
+    if (mapaImgEl && mapaImgEl.complete && mapaImgEl.naturalWidth > 0) {
+      mapaCargado = true;
+    } else {
+      mapaCargado = false;
+    }
+  });
 </script>
 
 <svelte:head>
@@ -169,36 +180,46 @@
 <div class="max-w-6xl mx-auto mt-4 px-4 sm:px-6 lg:px-8 py-8">
   <main class="w-full max-w-5xl mx-auto">
     {#if loading}
-      <div class="animate-pulse w-full mt-2">
-        <!-- Header Skeleton -->
+      <div class="animate-pulse w-full mt-2" aria-busy="true" aria-label="Cargando monitoreo satelital">
+        <!-- Header Skeleton (DashboardContainer) -->
         <div class="mb-2 px-2">
-          <div class="flex items-start sm:items-center mb-2 sm:mb-0">
-            <div class="h-8 w-80 bg-slate-200/60 dark:bg-white/10 rounded-lg"></div>
-          </div>
-          <div class="h-4 w-full max-w-xl bg-slate-200/50 dark:bg-white/5 rounded-lg mt-3"></div>
+          <div class="h-8 w-72 sm:w-96 bg-slate-300/65 dark:bg-white/10 rounded-lg"></div>
+          <div class="h-4 w-full max-w-xl bg-slate-300/50 dark:bg-white/10 rounded-lg mt-2.5"></div>
         </div>
 
         <div class="mt-4">
-          <!-- Filtros Skeleton -->
-          <div class="flex flex-col md:flex-row items-center justify-between gap-4 mb-8">
-            <div class="h-[42px] w-full md:w-80 bg-slate-200/60 dark:bg-white/10 rounded-full"></div>
-            <div class="h-[42px] w-full md:w-64 bg-slate-200/60 dark:bg-white/10 rounded-full"></div>
+          <!-- Filtros Skeleton (Ecosistema + Periodo) -->
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-6">
+            <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 shadow-inner w-full sm:w-auto gap-1">
+              <div class="h-9 flex-1 sm:flex-none sm:w-24 bg-slate-300/60 dark:bg-white/10 rounded-full"></div>
+              <div class="h-9 flex-1 sm:flex-none sm:w-24 bg-slate-300/45 dark:bg-white/5 rounded-full"></div>
+              <div class="h-9 flex-1 sm:flex-none sm:w-20 bg-slate-300/45 dark:bg-white/5 rounded-full"></div>
+            </div>
+            <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 shadow-inner gap-1 overflow-hidden">
+              {#each [0, 1, 2, 3, 4, 5] as pIdx}
+                <div class="h-9 w-16 {pIdx === 0 ? 'bg-slate-300/65 dark:bg-white/15' : 'bg-slate-300/40 dark:bg-white/5'} rounded-full shrink-0"></div>
+              {/each}
+            </div>
           </div>
 
           <!-- Metadata Skeleton -->
-          <div class="flex gap-4 mb-6">
-            <div class="h-4 w-40 bg-slate-200/60 dark:bg-white/10 rounded-md"></div>
-            <div class="h-4 w-48 bg-slate-200/60 dark:bg-white/10 rounded-md"></div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2 mb-6">
+            <div class="h-5 w-32 bg-slate-300/65 dark:bg-white/10 rounded-full"></div>
+            <div class="h-4 w-36 bg-slate-300/50 dark:bg-white/10 rounded-md"></div>
+            <div class="h-4 w-48 bg-slate-300/50 dark:bg-white/10 rounded-md"></div>
+            <div class="h-4 w-28 bg-slate-300/50 dark:bg-white/10 rounded-md"></div>
           </div>
 
           <!-- Map Container Skeleton -->
-          <div class="flex flex-col bg-white dark:bg-[#1C1C1E] rounded-3xl shadow-sm border border-slate-200/60 dark:border-white/5 overflow-hidden">
-            <!-- Map Area -->
-            <div class="relative w-full aspect-[26/25] bg-slate-100/50 dark:bg-white/5 border-b border-slate-200/60 dark:border-white/5"></div>
-            <!-- Legend Area -->
+          <div class="flex flex-col bg-white dark:bg-[#1C1C1E] rounded-3xl shadow-sm border border-slate-300/70 dark:border-white/10 overflow-hidden">
+            <div class="relative w-full aspect-[26/25] bg-slate-200/70 dark:bg-white/5 border-b border-slate-200/60 dark:border-white/5"></div>
             <div class="w-full flex flex-col sm:flex-row items-center justify-between p-6 gap-6 bg-[#F5F5F7] dark:bg-black/20">
-              <div class="h-4 w-24 bg-slate-200/60 dark:bg-white/10 rounded-md"></div>
-              <div class="flex-1 w-full max-w-md h-3 bg-slate-200/60 dark:bg-white/10 rounded-full"></div>
+              <div class="h-3.5 w-32 bg-slate-300/65 dark:bg-white/10 rounded-md shrink-0"></div>
+              <div class="flex-1 w-full max-w-md flex items-center gap-4">
+                <div class="h-4 w-10 bg-slate-300/60 dark:bg-white/10 rounded"></div>
+                <div class="h-3 w-full bg-slate-300/70 dark:bg-white/10 rounded-full"></div>
+                <div class="h-4 w-10 bg-slate-300/60 dark:bg-white/10 rounded"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -279,17 +300,22 @@
 
           <div class="flex flex-col bg-white dark:bg-[#1C1C1E] rounded-3xl shadow-sm border border-slate-200/60 dark:border-white/5 overflow-hidden">
             <!-- Map Container -->
-            <div class="relative w-full aspect-[26/25] bg-slate-50 dark:bg-black/50 border-b border-slate-200/60 dark:border-white/5">
+            <div class="relative w-full aspect-[26/25] bg-slate-100 dark:bg-black/50 border-b border-slate-200/60 dark:border-white/5 overflow-hidden">
+              {#if !mapaCargado}
+                <div class="absolute inset-0 animate-pulse bg-slate-200/80 dark:bg-white/5 z-10"></div>
+              {/if}
               <img
+                bind:this={mapaImgEl}
                 src={urlMapa}
                 alt="Mapa de {etiquetas[tabActiva].titulo}"
-                class="absolute inset-0 w-full h-full object-fill opacity-90 hover:opacity-100 transition-opacity duration-500"
-                loading="lazy"
+                onload={() => (mapaCargado = true)}
+                onerror={() => (mapaCargado = true)}
+                class="absolute inset-0 w-full h-full object-fill transition-opacity duration-300 {mapaCargado ? 'opacity-90 hover:opacity-100' : 'opacity-0'}"
               />
 
               <!-- City Overlays Clean -->
               {#each CIUDADES as ciudad}
-                <div class="absolute flex flex-col items-center justify-center -translate-x-1/2 -translate-y-1/2 pointer-events-none" style={getPointStyle(ciudad.lon, ciudad.lat)}>
+                <div class="absolute z-20 flex flex-col items-center justify-center -translate-x-1/2 -translate-y-1/2 pointer-events-none transition-opacity duration-300 {mapaCargado ? 'opacity-100' : 'opacity-0'}" style={getPointStyle(ciudad.lon, ciudad.lat)}>
                   <div class="w-2.5 h-2.5 rounded-full bg-white dark:bg-[#1D1D1F] border-2 border-[#1D1D1F] dark:border-white shadow-md"></div>
                   <span class="mt-2 text-[10px] font-medium tracking-wide text-[#1D1D1F] dark:text-white bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-sm px-2.5 py-1 rounded-full shadow-sm border border-slate-200/50 dark:border-white/10">
                     {ciudad.nombre}

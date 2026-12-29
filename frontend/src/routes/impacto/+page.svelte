@@ -6,6 +6,15 @@
   let loading = $state(true);
   let icenInfo: any = $state(null);
   let lagInfo: any = $state(null);
+  let imgCargada = $state(false);
+  let imgError = $state(false);
+  let imgEl = $state<HTMLImageElement | null>(null);
+
+  $effect(() => {
+    if (!loading && imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+      imgCargada = true;
+    }
+  });
 
   onMount(async () => {
     try {
@@ -33,48 +42,58 @@
 
 <div class="max-w-6xl mx-auto mt-4 px-4 sm:px-6 lg:px-8 py-8">
   {#if loading}
-    <div class="animate-pulse w-full mt-2">
+    <div class="animate-pulse w-full mt-2" aria-busy="true" aria-label="Cargando validación científica">
       <!-- Header Skeleton -->
       <div class="mb-10">
-        <div class="h-10 w-3/4 max-w-2xl bg-slate-200/60 dark:bg-white/10 rounded-lg mb-4"></div>
-        <div class="h-5 w-full max-w-3xl bg-slate-200/50 dark:bg-white/5 rounded-lg"></div>
+        <div class="h-10 w-3/4 max-w-2xl bg-slate-300/65 dark:bg-white/10 rounded-xl mb-4"></div>
+        <div class="h-5 w-full max-w-3xl bg-slate-300/50 dark:bg-white/10 rounded-lg"></div>
       </div>
 
       <!-- Dashboard Container Skeleton -->
       <div class="w-full">
         <div class="mb-2 px-2">
-          <div class="h-8 w-64 bg-slate-200/60 dark:bg-white/10 rounded-lg mb-3"></div>
-          <div class="h-4 w-96 bg-slate-200/50 dark:bg-white/5 rounded-lg"></div>
+          <div class="h-8 w-64 bg-slate-300/65 dark:bg-white/10 rounded-lg mb-2.5"></div>
+          <div class="h-4 w-96 max-w-full bg-slate-300/50 dark:bg-white/10 rounded-lg"></div>
         </div>
 
-        <div class="mt-8">
+        <div class="mt-6">
           <!-- Sec 1 -->
-          <div class="h-6 w-96 bg-slate-200/60 dark:bg-white/10 rounded-lg mb-4"></div>
-          <div class="h-16 w-full max-w-4xl bg-slate-200/50 dark:bg-white/5 rounded-lg mb-6"></div>
-          <div class="w-full aspect-[21/9] bg-slate-100/50 dark:bg-[#1C1C1E] border border-slate-200/60 dark:border-white/5 rounded-3xl mb-12"></div>
+          <div class="h-7 w-96 max-w-full bg-slate-300/65 dark:bg-white/10 rounded-lg mb-4"></div>
+          <div class="space-y-2 mb-6 max-w-4xl">
+            <div class="h-4 w-full bg-slate-300/50 dark:bg-white/10 rounded"></div>
+            <div class="h-4 w-11/12 bg-slate-300/50 dark:bg-white/10 rounded"></div>
+            <div class="h-4 w-3/4 bg-slate-300/50 dark:bg-white/10 rounded"></div>
+          </div>
+          <!-- Image Box Skeleton (exact 7/4 ratio = 2240x1280) -->
+          <div class="w-full aspect-[7/4] bg-white/80 dark:bg-[#1C1C1E] border border-slate-300/70 dark:border-white/10 rounded-3xl mb-12"></div>
 
           <!-- Sec 2 -->
-          <div class="border-t border-slate-200/60 dark:border-white/5 pt-10 mb-6">
-            <div class="h-6 w-80 bg-slate-200/60 dark:bg-white/10 rounded-lg mb-4"></div>
-            <div class="h-4 w-full max-w-2xl bg-slate-200/50 dark:bg-white/5 rounded-lg mb-6"></div>
+          <div class="border-t border-slate-300/60 dark:border-white/10 pt-10 mb-10">
+            <div class="h-7 w-80 bg-slate-300/65 dark:bg-white/10 rounded-lg mb-4"></div>
+            <div class="h-4 w-full max-w-2xl bg-slate-300/50 dark:bg-white/10 rounded-lg mb-6"></div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {#each [1, 2, 3] as i}
-                <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5">
-                  <div class="h-3 w-32 bg-slate-200/60 dark:bg-white/10 rounded-md mb-4"></div>
-                  <div class="h-10 w-24 bg-slate-200/60 dark:bg-white/10 rounded-lg mb-4"></div>
-                  <div class="h-12 w-full bg-slate-200/50 dark:bg-white/5 rounded-md"></div>
+              {#each [1, 2, 3] as _}
+                <div class="bg-white/80 dark:bg-black/40 p-6 rounded-3xl border border-slate-300/70 dark:border-white/10">
+                  <div class="h-3.5 w-36 bg-slate-300/65 dark:bg-white/10 rounded-md mb-4"></div>
+                  <div class="h-10 w-28 bg-slate-300/70 dark:bg-white/10 rounded-lg mb-4"></div>
+                  <div class="space-y-2">
+                    <div class="h-3.5 w-full bg-slate-300/50 dark:bg-white/5 rounded"></div>
+                    <div class="h-3.5 w-4/5 bg-slate-300/50 dark:bg-white/5 rounded"></div>
+                  </div>
                 </div>
               {/each}
             </div>
           </div>
 
           <!-- Sec 3 -->
-          <div class="border-t border-slate-200/60 dark:border-white/5 pt-10">
+          <div class="border-t border-slate-300/60 dark:border-white/10 pt-10">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {#each [1, 2] as i}
-                <div class="bg-[#F5F5F7] dark:bg-black/40 p-6 rounded-3xl border border-slate-200/60 dark:border-white/5">
-                  <div class="h-5 w-48 bg-slate-200/60 dark:bg-white/10 rounded-lg mb-4"></div>
-                  <div class="h-16 w-full bg-slate-200/50 dark:bg-white/5 rounded-md"></div>
+              {#each [1, 2] as _}
+                <div class="bg-white/80 dark:bg-black/40 p-6 rounded-3xl border border-slate-300/70 dark:border-white/10 space-y-3">
+                  <div class="h-5 w-52 bg-slate-300/65 dark:bg-white/10 rounded-lg"></div>
+                  <div class="h-3.5 w-full bg-slate-300/50 dark:bg-white/5 rounded"></div>
+                  <div class="h-3.5 w-11/12 bg-slate-300/50 dark:bg-white/5 rounded"></div>
+                  <div class="h-3.5 w-3/4 bg-slate-300/50 dark:bg-white/5 rounded"></div>
                 </div>
               {/each}
             </div>
@@ -109,14 +128,24 @@
             La curva generada por PULSO es un reflejo casi exacto de la oficial.
           </p>
           
-          <div class="rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm bg-[#F5F5F7] dark:bg-black/50 overflow-hidden overflow-x-auto">
-            <img
-              src={api("/static/mapas/3_validacion_icen.png")}
-              alt="Validación ICEN"
-              class="w-full h-auto min-w-[800px] lg:min-w-full"
-              loading="lazy"
-              onerror={(e) => ((e.currentTarget as HTMLElement).style.display = "none")}
-            />
+          <div class="rounded-3xl border border-slate-200/60 dark:border-white/5 shadow-sm bg-white dark:bg-black/50 overflow-hidden overflow-x-auto">
+            <div class="relative w-full min-w-[800px] lg:min-w-full aspect-[7/4]">
+              {#if !imgCargada && !imgError}
+                <div class="absolute inset-0 animate-pulse bg-slate-200/80 dark:bg-white/5"></div>
+              {/if}
+              {#if !imgError}
+                <img
+                  bind:this={imgEl}
+                  src={api("/static/mapas/3_validacion_icen.png")}
+                  alt="Validación ICEN"
+                  width="2240"
+                  height="1280"
+                  onload={() => (imgCargada = true)}
+                  onerror={() => (imgError = true)}
+                  class="absolute inset-0 w-full h-full object-contain transition-opacity duration-300 {imgCargada ? 'opacity-100' : 'opacity-0'}"
+                />
+              {/if}
+            </div>
           </div>
         </div>
 
