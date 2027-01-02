@@ -17,7 +17,10 @@
 #      el vacío de monitoreo en Puente Independencia (Bajo Piura).
 # ============================================================
 
-from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
+import csv
+from datetime import date, datetime, timedelta
+import io
 import json
 import os
 import unicodedata
@@ -30,6 +33,7 @@ CSV_PECHP = os.path.join(CARPETA_DATOS, 'serie_hidrologia_pechp.csv')
 CSV_SENAMHI = os.path.join(CARPETA_DATOS, 'serie_hidrologia_senamhi.csv')
 JSON_AVISOS_SENAMHI = os.path.join(CARPETA_DATOS, 'avisos_hidrologicos_senamhi.json')
 
+PECHP_BASE = 'https://servicios.regionpiura.gob.pe/datosh'
 SENAMHI_BASE = 'https://interoperabilidad.senamhi.gob.pe/api'
 
 # Metadatos y umbrales operativos (m3/s) del eje longitudinal del Río Piura
@@ -144,7 +148,7 @@ def _normalizar_txt(texto):
     return ''.join(c for c in s if not unicodedata.combining(c)).upper()
 
 
-def _senamhi_get_vivo(path, api_key, timeout=8):
+def _senamhi_get_vivo(path, api_key, timeout=5):
     req = urllib.request.Request(
         f'{SENAMHI_BASE}{path}',
         headers={'User-Agent': 'PULSO/1.0', 'apikey': api_key},
@@ -156,9 +160,112 @@ def _senamhi_get_vivo(path, api_key, timeout=8):
     return None
 
 
+def _clasificar_estacion_pechp_vivo(cuenca, estacion):
+    c = _normalizar_txt(cuenca)
+    e = _normalizar_txt(estacion)
+    if 'NACARA' in e:
+        return 'nacara'
+    if 'TAMBOGRANDE' in e:
+        return 'tambogrande'
+    if 'SANCHEZ CERRO' in e:
+        return 'sanchez_cerro'
+    if 'POECHOS' in c and e == 'VOLUMEN':
+        return 'poechos_volumen'
+    if 'POECHOS' in c and e == 'ENTRADA':
+        return 'poechos_entrada'
+    if 'CHIRA' in e and 'SULLANA' in e:
+        return 'chira_sullana'
+    return None
+
+
+def _a_float_vivo(val):
+    if val is None:
+        return None
+    s = str(val).strip().replace(',', '')
+    if not s or s in ('-', 'SD', 'S/D', 'N/A', 'NULL'):
+        return None
+    try:
+        return round(float(s), 3)
+    except ValueError:
+        return None
+
+
+def _completar_pechp_en_vivo(df):
+    """
+    Revisa en vivo si el PECHP ya publicó días posteriores al CSV local
+    (protegido por el TTLCache de 30 min en api/hidrologia.py).
+    Así los reportes diarios de las 7:00 a. m. aparecen sin esperar 24 h al cron.
+    """
+    try:
+        ultima_csv = df['fecha'].max().strftime('%Y-%m-%d') if not df.empty else ''
+        hoy = date.today()
+        meses = {(hoy.year, hoy.month)}
+        prev = hoy - timedelta(days=30)
+        meses.add((prev.year, prev.month))
+
+        fkeys_nuevas = []
+        for anio, mes in sorted(meses):
+            req = urllib.request.Request(
+                f'{PECHP_BASE}/data/{anio}/{mes:02d}',
+                headers={'User-Agent': 'PULSO/1.0'},
+            )
+            with urllib.request.urlopen(req, timeout=4) as r:
+                items = json.loads(r.read().decode('utf-8'))
+            if isinstance(items, list):
+                for it in items:
+                    fk = it.get('fkey') if isinstance(it, dict) else None
+                    if fk and fk > ultima_csv:
+                        fkeys_nuevas.append(fk)
+
+        if not fkeys_nuevas:
+            return df
+
+        nuevas_filas = []
+        for fk in sorted(set(fkeys_nuevas))[-5:]:
+            req = urllib.request.Request(
+                f'{PECHP_BASE}/csv/{fk}',
+                headers={'User-Agent': 'PULSO/1.0'},
+            )
+            with urllib.request.urlopen(req, timeout=5) as r:
+                raw = r.read()
+            texto = raw.decode('utf-8-sig', errors='ignore')
+            for row in csv.DictReader(io.StringIO(texto)):
+                clean = {(_normalizar_txt(k) if k else ''): (v.strip() if isinstance(v, str) else v)
+                         for k, v in row.items()}
+                est_id = _clasificar_estacion_pechp_vivo(clean.get('CUENCA', ''), clean.get('ESTACION', ''))
+                if not est_id:
+                    continue
+                c07 = _a_float_vivo(clean.get('CAUDAL07H'))
+                p24 = _a_float_vivo(clean.get('PROMEDIO24H'))
+                m24 = _a_float_vivo(clean.get('MAXIMO24H'))
+                pr24 = _a_float_vivo(clean.get('PRECIP24H'))
+                pico = m24 if m24 is not None else (c07 if c07 is not None else p24)
+                nuevas_filas.append({
+                    'fecha': pd.Timestamp(fk),
+                    'estacion_id': est_id,
+                    'estacion': clean.get('ESTACION', ''),
+                    'cuenca': clean.get('CUENCA', ''),
+                    'unidad': clean.get('UNIDAD_MEDIDA', ''),
+                    'caudal_07h': c07,
+                    'promedio_24h': p24,
+                    'maximo_24h': m24,
+                    'precip_24h': pr24,
+                    'caudal_pico': pico,
+                })
+
+        if nuevas_filas:
+            df_new = pd.DataFrame(nuevas_filas)
+            df = pd.concat([df, df_new], ignore_index=True)
+            df = df.drop_duplicates(subset=['fecha', 'estacion_id'], keep='last')
+            df = df.sort_values(['fecha', 'estacion_id'])
+    except Exception:
+        pass
+    return df
+
+
 def _cargar_senamhi_en_vivo():
     """
-    Consulta en vivo la API oficial de interoperabilidad del SENAMHI
+    Consulta en vivo la API oficial de interoperabilidad del SENAMHI en paralelo
     (protegida por el TTLCache de 30 min en api/hidrologia.py).
     Devuelve None si no hay clave o si falla, para caer al respaldo local.
     """
@@ -174,25 +281,28 @@ def _cargar_senamhi_en_vivo():
         'nivel_nacara': None,
     }
 
-    try:
-        avisos = _senamhi_get_vivo('/hydrological-warnings/active', api_key) or []
-        piura = []
+    def _traer_avisos():
+        avisos = _senamhi_get_vivo('/hydrological-warnings/active', api_key, timeout=5) or []
+        filtrados = []
         for a in avisos:
             txt = _normalizar_txt(json.dumps(a, ensure_ascii=False))
-            if not any(k in txt for k in ('PIURA', 'CHIRA', 'EGUIGUREN', 'NACARA', 'TAMBOGRANDE')):
-                continue
+            if any(k in txt for k in ('PIURA', 'CHIRA', 'EGUIGUREN', 'NACARA', 'TAMBOGRANDE')):
+                filtrados.append(a)
+
+        def _detalle(a):
             aid = a.get('id')
-            detalle = None
-            try:
-                detalle = _senamhi_get_vivo(f'/hydrological-warnings/{aid}', api_key) if aid else None
-            except Exception:
-                detalle = None
-            fuente = detalle or a
+            det = None
+            if aid:
+                try:
+                    det = _senamhi_get_vivo(f'/hydrological-warnings/{aid}', api_key, timeout=4)
+                except Exception:
+                    det = None
+            fuente = det or a
             hidro = fuente.get('hydrogram') or []
             ult_pt = hidro[-1] if hidro else None
             est = fuente.get('station') or {}
             niv = fuente.get('level') or {}
-            piura.append({
+            return {
                 'id': fuente.get('id'),
                 'numero': fuente.get('number'),
                 'titulo': fuente.get('title'),
@@ -209,36 +319,52 @@ def _cargar_senamhi_en_vivo():
                 'ultimo_valor': (ult_pt or {}).get('value') or (fuente.get('lastReading') or {}).get('value'),
                 'ultima_hora': (ult_pt or {}).get('date') or (fuente.get('lastReading') or {}).get('date'),
                 'umbrales': fuente.get('thresholds'),
-            })
-        resultado['avisos'] = piura
-        resultado['disponible'] = True
-    except Exception:
-        pass
+            }
 
-    try:
-        ts = _senamhi_get_vivo('/stations/47E0415A/time-series', api_key)
-        if isinstance(ts, dict):
-            lecturas = []
-            for r in ts.get('readings') or []:
-                f_str, h_str = r.get('date'), r.get('time')
-                if not f_str or not h_str:
-                    continue
-                vals = {v.get('column'): v.get('value') for v in (r.get('values') or [])}
-                nv = vals.get('N_NIVELAGUA')
-                if nv is None:
-                    continue
-                try:
-                    dt = datetime.strptime(f'{f_str} {h_str}', '%d/%m/%Y %H:%M')
-                    lecturas.append((dt.strftime('%Y-%m-%dT%H:%M'), round(float(nv), 2)))
-                except (ValueError, TypeError):
-                    continue
-            if lecturas:
-                lecturas.sort()
-                fh, nv = lecturas[-1]
-                resultado['nivel_nacara'] = {'nivel_m': nv, 'fecha_hora': fh}
+        if not filtrados:
+            return []
+        with ThreadPoolExecutor(max_workers=6) as subpool:
+            return list(subpool.map(_detalle, filtrados))
+
+    def _traer_nacara():
+        ts = _senamhi_get_vivo('/stations/47E0415A/time-series', api_key, timeout=5)
+        if not isinstance(ts, dict):
+            return None
+        lecturas = []
+        for r in ts.get('readings') or []:
+            f_str, h_str = r.get('date'), r.get('time')
+            if not f_str or not h_str:
+                continue
+            vals = {v.get('column'): v.get('value') for v in (r.get('values') or [])}
+            nv = vals.get('N_NIVELAGUA')
+            if nv is None:
+                continue
+            try:
+                dt = datetime.strptime(f'{f_str} {h_str}', '%d/%m/%Y %H:%M')
+                lecturas.append((dt.strftime('%Y-%m-%dT%H:%M'), round(float(nv), 2)))
+            except (ValueError, TypeError):
+                continue
+        if lecturas:
+            lecturas.sort()
+            fh, nv = lecturas[-1]
+            return {'nivel_m': nv, 'fecha_hora': fh}
+        return None
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        fut_av = pool.submit(_traer_avisos)
+        fut_nc = pool.submit(_traer_nacara)
+        try:
+            resultado['avisos'] = fut_av.result()
+            resultado['disponible'] = True
+        except Exception:
+            pass
+        try:
+            nc = fut_nc.result()
+            if nc is not None:
+                resultado['nivel_nacara'] = nc
                 resultado['disponible'] = True
-    except Exception:
-        pass
+        except Exception:
+            pass
 
     return resultado if resultado['disponible'] else None
 
@@ -250,6 +376,8 @@ def resumen_hidrologia(dias_ventana=60):
             'disponible': False,
             'motivo': 'Aún no se ha ejecutado backend/scripts/construir_hidrologia.py.',
         }
+
+    df = _completar_pechp_en_vivo(df)
 
     ultima_fecha = df['fecha'].max()
     anio_actual = int(ultima_fecha.year)
@@ -308,11 +436,18 @@ def resumen_hidrologia(dias_ventana=60):
             'sanchez_cerro': p_val,
         })
 
-    # 4. Comparativa historica oficial PECHP (2017 vs 2023 vs episodio actual)
+    # 4. Comparativa historica oficial PECHP (2017 vs 2023 vs temporada actual)
+    anio_temp_ini = anio_actual - 1 if int(ultima_fecha.month) <= 5 else anio_actual
+    anio_temp_fin = anio_temp_ini + 1
+    etiqueta_actual = (
+        f'Temporada actual ({anio_temp_ini}–{str(anio_temp_fin)[-2:]})'
+        if int(ultima_fecha.month) <= 5
+        else f'Episodio actual (Nov–Dic {anio_temp_ini})'
+    )
     comparativa = [
         _resumen_episodio(df, 'El Niño Costero 2017', '2017-02-01', '2017-04-30'),
         _resumen_episodio(df, 'Ciclón Yaku 2023', '2023-03-01', '2023-04-30'),
-        _resumen_episodio(df, f'Episodio actual (Nov–Dic {anio_actual})', f'{anio_actual}-11-01', f'{anio_actual}-12-31'),
+        _resumen_episodio(df, etiqueta_actual, f'{anio_temp_ini}-11-01', f'{anio_temp_fin}-04-30'),
     ]
     comparativa = [c for c in comparativa if c is not None]
 
