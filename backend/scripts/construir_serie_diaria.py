@@ -124,8 +124,12 @@ def escribir_filas(ruta, filas):
 
 
 def anios_cerrados_hechos(filas):
-    """Años ya presentes en el CSV. El año en curso NO cuenta: se rehace."""
-    return {fila['fecha'][:4] for fila in filas}
+    """Años pasados con la serie anual completa (>= 365 días)."""
+    conteo = {}
+    for fila in filas:
+        anio = fila['fecha'][:4]
+        conteo[anio] = conteo.get(anio, 0) + 1
+    return {anio for anio, n in conteo.items() if n >= 365}
 
 
 def descargar_anio(anio, region_n12, region_piura, intentos=3):
@@ -183,21 +187,23 @@ def main():
     else:
         print('Años cerrados: completos.')
 
-    # --- El año en curso SIEMPRE se vuelve a descargar ---
-    #
-    # Es el arreglo del bug. Sin esto, la serie se congela el dia de la
-    # primera ejecucion del año y el script asegura que esta completa.
-    print(f'\nActualizando el año en curso ({ANIO_FIN})...')
-    nuevas = descargar_anio(ANIO_FIN, region_n12, region_piura)
+    # --- El año en curso SIEMPRE se vuelve a descargar (y en enero también el año anterior
+    # para cerrar los últimos días de diciembre con el retraso de 2-4 días de OISST) ---
+    anios_refresco = [ANIO_FIN]
+    if date.today().month == 1 and ANIO_FIN - 1 >= ANIO_INICIO:
+        anios_refresco = [ANIO_FIN - 1, ANIO_FIN]
 
-    if nuevas is None:
-        print(f'  No se pudo actualizar {ANIO_FIN}. Se conserva lo que habia.')
-    else:
-        antes = sum(1 for f in filas if f['fecha'][:4] == str(ANIO_FIN))
-        # Se quitan las filas viejas del año en curso y se ponen las nuevas.
-        filas = [f for f in filas if f['fecha'][:4] != str(ANIO_FIN)]
-        filas.extend(nuevas)
-        print(f'  {ANIO_FIN}: {antes} dias -> {len(nuevas)} dias')
+    for anio_ref in anios_refresco:
+        print(f'\nActualizando año ({anio_ref})...')
+        nuevas = descargar_anio(anio_ref, region_n12, region_piura)
+
+        if nuevas is None:
+            print(f'  No se pudo actualizar {anio_ref}. Se conserva lo que habia.')
+        else:
+            antes = sum(1 for f in filas if f['fecha'][:4] == str(anio_ref))
+            filas = [f for f in filas if f['fecha'][:4] != str(anio_ref)]
+            filas.extend(nuevas)
+            print(f'  {anio_ref}: {antes} dias -> {len(nuevas)} dias')
 
     total = escribir_filas(CSV_DIARIO, filas)
 

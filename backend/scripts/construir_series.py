@@ -175,16 +175,22 @@ def descargar(nombre, ruta, campos, anio_desde, constructor):
     else:
         print(f'[{nombre}] años cerrados: completos.')
 
-    # --- El año en curso SIEMPRE se rehace ---
-    nuevas = descargar_anio(ANIO_FIN, constructor, campos)
-    if nuevas is None:
-        print(f'[{nombre}] no se pudo actualizar {ANIO_FIN}. '
-              f'Se conserva lo que habia.')
-    else:
-        antes = sum(1 for f in filas if int(f['anio']) == ANIO_FIN)
-        filas = [f for f in filas if int(f['anio']) != ANIO_FIN]
-        filas.extend(nuevas)
-        print(f'[{nombre}] {ANIO_FIN}: {antes} meses -> {len(nuevas)} meses')
+    # --- El año en curso SIEMPRE se rehace (y en enero también el año anterior
+    # para cerrar diciembre con todas las pasadas satelitales completas) ---
+    anios_refresco = [ANIO_FIN]
+    if date.today().month == 1 and ANIO_FIN - 1 >= anio_desde:
+        anios_refresco = [ANIO_FIN - 1, ANIO_FIN]
+
+    for anio_ref in anios_refresco:
+        nuevas = descargar_anio(anio_ref, constructor, campos)
+        if nuevas is None:
+            print(f'[{nombre}] no se pudo actualizar {anio_ref}. '
+                  f'Se conserva lo que habia.')
+        else:
+            antes = sum(1 for f in filas if int(f['anio']) == anio_ref)
+            filas = [f for f in filas if int(f['anio']) != anio_ref]
+            filas.extend(nuevas)
+            print(f'[{nombre}] {anio_ref}: {antes} meses -> {len(nuevas)} meses')
 
     total = escribir_filas(ruta, filas, campos)
     print(f'[{nombre}] {total} filas en total.')
