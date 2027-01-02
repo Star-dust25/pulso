@@ -34,7 +34,7 @@
     "jul", "ago", "sep", "oct", "nov", "dic",
   ];
 
-  const FONT_FAMILY = "'Rethink Sans', sans-serif";
+  const FONT_FAMILY = "'IBM Plex Sans', sans-serif";
 
   function formatFecha(fecha: string): string {
     const [anio, mes, dia] = fecha.split("-");

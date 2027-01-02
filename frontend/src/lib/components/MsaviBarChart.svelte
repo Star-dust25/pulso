@@ -90,8 +90,8 @@
           legend: { display: false },
           tooltip: {
             backgroundColor: "rgba(15, 23, 42, 0.9)",
-            titleFont: { family: "'Rethink Sans', sans-serif", size: 14 },
-            bodyFont: { family: "'Rethink Sans', sans-serif", size: 13 },
+            titleFont: { family: "'IBM Plex Sans', sans-serif", size: 14 },
+            bodyFont: { family: "'IBM Plex Sans', sans-serif", size: 13 },
             padding: 12,
             cornerRadius: 0,
             callbacks: {
@@ -108,7 +108,7 @@
           x: {
             grid: { display: false },
             ticks: {
-              font: { family: "'Rethink Sans', sans-serif", size: 14, weight: "bold" },
+              font: { family: "'IBM Plex Sans', sans-serif", size: 14, weight: "bold" },
               color: "#9ca3af", // Un gris más claro que resalta bien en modo oscuro y claro
               maxRotation: 0,
               autoSkip: true,
@@ -125,7 +125,7 @@
             grid: { color: "#f1f5f9" },
             border: { display: false },
             ticks: {
-              font: { family: "'Rethink Sans', sans-serif", size: 14, weight: "bold" },
+              font: { family: "'IBM Plex Sans', sans-serif", size: 14, weight: "bold" },
               color: "#9ca3af",
             },
           },

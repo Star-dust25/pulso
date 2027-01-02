@@ -130,7 +130,7 @@
             grid: { display: false },
             ticks: {
               maxTicksLimit: 8,
-              font: { family: "'Rethink Sans', sans-serif", size: 14, weight: "bold" },
+              font: { family: "'IBM Plex Sans', sans-serif", size: 14, weight: "bold" },
               color: "#9ca3af",
             },
           },
@@ -142,7 +142,7 @@
             // signo, un -0.5 se puede leer como medio grado de
             // agua, que seria absurdo.
             ticks: {
-              font: { family: "'Rethink Sans', sans-serif", size: 14, weight: "bold" },
+              font: { family: "'IBM Plex Sans', sans-serif", size: 14, weight: "bold" },
               color: "#9ca3af",
               callback: (v) => `${Number(v) > 0 ? "+" : ""}${v} °C`,
             },

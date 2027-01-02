@@ -4,12 +4,17 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: 'Rethink Sans', sans-serif;
-  --font-oswald: 'Oswald', sans-serif;
-  --font-slab: 'Roboto Slab', serif;
+  --font-sans: 'IBM Plex Sans', sans-serif;
+  --font-display: 'Bricolage Grotesque', sans-serif;
   --color-peru-red: #C8102E;
   --color-peru-white: #FFFFFF;
   --color-peru-dark: #0f0f0f;
+}
+
+@layer base {
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
 }
 
 /* Estilos personalizados para Driver.js (Tour Guiado) */
@@ -31,6 +36,7 @@
   color: white;
 }
 .driver-popover.driver-theme-apple .driver-popover-title {
+  font-family: var(--font-display);
   font-size: 19px;
   font-weight: 700;
   margin-bottom: 10px;
