@@ -194,6 +194,10 @@ def actualizar_pechp():
     meses_objetivo = list(MESES_HISTORICOS_REFERENCIA)
     for m in range(1, hoy.month + 1):
         meses_objetivo.append((hoy.year, m))
+    # Incluir siempre los últimos 2 meses anteriores para no perder días en el cambio de año (dic -> ene)
+    for dias_atras in (30, 60):
+        prev = hoy - timedelta(days=dias_atras)
+        meses_objetivo.append((prev.year, prev.month))
     meses_objetivo = sorted(set(meses_objetivo))
 
     corte_refresco = (hoy - timedelta(days=7)).isoformat()
