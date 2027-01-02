@@ -193,7 +193,7 @@
         { element: '#msavi-detalles', popover: { title: 'Detalles de Confirmación', description: 'Indica si el evento está finalmente confirmado en territorio peruano basándose en los datos mensuales.' } }
       ]}
     >
-      <div class="grid grid-cols-1 md:grid-cols-[1fr_1px_1fr] items-stretch gap-8 py-2">
+      <div class="grid grid-cols-1 md:grid-cols-2 items-stretch gap-6 py-2">
         <!-- Threshold 1: Precursor Oceánico -->
         <!--
           maxVal=5.0, no 4.0. En agosto de 2026 el precursor llego a +3.84 °C
@@ -219,9 +219,6 @@
           theme="red"
           tourIdPrefix="precursor"
         />
-
-        <!-- Divider -->
-        <div class="hidden md:block w-px bg-slate-100 dark:bg-[#111111] self-stretch my-4"></div>
 
         <!-- Threshold 2: Confirmación Territorial -->
         <!--
@@ -249,7 +246,7 @@
       <!-- Conector visual de cadena: Etapa 1 (Mar) -> Etapa 2 (Tierra) -> Etapa 3 (Río Piura) -->
       <a
         href="/hidrologia"
-        class="mt-6 group flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#1C1C1E] hover:border-blue-400/70 dark:hover:border-blue-400/50 rounded-2xl px-5 py-4 border border-slate-200/70 dark:border-white/10 shadow-xs transition-all"
+        class="mt-6 group flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#171C26] hover:border-blue-400/70 dark:hover:border-blue-400/50 rounded-2xl px-5 py-4 border border-slate-300/75 dark:border-white/12 shadow-xs transition-all"
       >
         <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-sm font-semibold">
           <span class="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-white">

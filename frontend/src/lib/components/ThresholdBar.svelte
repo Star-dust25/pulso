@@ -56,7 +56,7 @@
 </script>
 
 <div
-  class="flex flex-col flex-1 w-full bg-white dark:bg-[#1C1C1E] p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200/60 dark:border-white/5"
+  class="flex flex-col flex-1 w-full bg-white dark:bg-[#171C26] p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-300/75 dark:border-white/12"
 >
   <!-- Header -->
   <div class="flex items-start justify-between gap-3 mb-5">

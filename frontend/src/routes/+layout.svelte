@@ -47,7 +47,7 @@
     if (p.startsWith("/monitoreo")) return "bg-[#DFECE6] dark:bg-[#0E1815]";
     if (p.startsWith("/backtest")) return "bg-[#EEEAE2] dark:bg-[#181511]";
     if (p.startsWith("/impacto")) return "bg-[#E4E6F2] dark:bg-[#131420]";
-    return "bg-[#E6EAF0] dark:bg-[#111318]";
+    return "bg-[#E6EAF0] dark:bg-[#0B0E14]";
   });
 </script>
 
