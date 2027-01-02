@@ -62,11 +62,11 @@
   <div class="flex items-start justify-between gap-3 mb-5">
     <div>
       <h3
-        class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1"
+        class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3"
       >
         {titulo}
       </h3>
-      <div id="{tourIdPrefix ? tourIdPrefix + '-valor' : ''}" class="text-5xl font-semibold tracking-tight {colorText} tabular-nums">
+      <div id="{tourIdPrefix ? tourIdPrefix + '-valor' : ''}" class="inline-block text-5xl font-semibold tracking-tight leading-none {colorText} tabular-nums">
         {valorTexto}
       </div>
     </div>
