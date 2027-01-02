@@ -27,8 +27,9 @@
     if (tourSteps && tourSteps.length > 0) {
       const driverObj = driver({
         showProgress: true,
-        stagePadding: 6,
-        stageRadius: 14,
+        stagePadding: 8,
+        stageRadius: 16,
+        popoverOffset: 22,
         steps: tourSteps,
         nextBtnText: 'Siguiente',
         prevBtnText: 'Anterior',

@@ -109,46 +109,48 @@
     </div>
   </div>
 
-  <!-- Detalles limpios sin caja dentro de caja -->
-  <div id="{tourIdPrefix ? tourIdPrefix + '-detalles' : ''}"
-    class="mt-5 pt-4 border-t border-slate-200/70 dark:border-white/10 flex flex-col justify-between gap-3.5 flex-1"
-  >
+  <!-- Detalles limpios sin caja dentro de caja (con padding simétrico para el spotlight del tour) -->
+  <div class="mt-5 pt-3 border-t border-slate-200/70 dark:border-white/10 flex-1 flex flex-col">
     <div
-      class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4"
+      id="{tourIdPrefix ? tourIdPrefix + '-detalles' : ''}"
+      class="py-2 px-1 -mx-1 flex flex-col justify-between gap-3.5 flex-1"
     >
-      <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
-        >Criterio</span
+      <div
+        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4"
       >
-      <span
-        class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
-        >{umbralTexto}</span
-      >
-    </div>
+        <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
+          >Criterio</span
+        >
+        <span
+          class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
+          >{umbralTexto}</span
+        >
+      </div>
 
-    <div
-      class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-3.5"
-    >
-      <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
-        >Última medición</span
-      >
-      <span class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
-        >{fechaTexto}</span
-      >
-    </div>
-
-    {#if fuenteTexto}
       <div
         class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-3.5"
       >
         <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
-          >Fuente</span
+          >Última medición</span
         >
         <span class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
-          >{fuenteTexto}</span
+          >{fechaTexto}</span
         >
       </div>
-    {/if}
 
+      {#if fuenteTexto}
+        <div
+          class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-3.5"
+        >
+          <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
+            >Fuente</span
+          >
+          <span class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
+            >{fuenteTexto}</span
+          >
+        </div>
+      {/if}
+    </div>
   </div>
 </div>
 
