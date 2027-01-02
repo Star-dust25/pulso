@@ -10,20 +10,9 @@
 
   let isMobileMenuOpen = $state(false);
   let isDarkMode = $state(false);
-  let isScrolled = $state(false);
 
   onMount(() => {
     isDarkMode = document.documentElement.classList.contains('dark');
-
-    const handleScroll = () => {
-      const y = window.scrollY;
-      if (!isScrolled && y > 24) isScrolled = true;
-      else if (isScrolled && y < 8) isScrolled = false;
-    };
-
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
   });
 
   function toggleDarkMode() {
@@ -88,18 +77,10 @@
     <StormCanvas dark={isDarkMode} />
   </div>
 
-  <!-- Navbar Glassmorphism: pegado arriba al tope, cápsula flotante suave al bajar -->
-  <nav
-    class="sticky top-0 z-50 w-full mb-8 transition-[padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]
-      {isScrolled ? 'pt-3.5 px-4' : 'pt-0 px-0'}"
-  >
-    <div
-      class="mx-auto transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]
-        {isScrolled
-        ? 'max-w-5xl rounded-full border border-white/65 dark:border-white/16 bg-white/70 dark:bg-[#111824]/70 backdrop-blur-2xl shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.09)]'
-        : 'max-w-full rounded-none border-b border-white/40 dark:border-white/10 bg-white/55 dark:bg-[#0D1320]/55 backdrop-blur-xl shadow-none'}"
-    >
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16 gap-6">
+  <!-- Navbar Glassmorphism -->
+  <nav class="sticky top-4 z-50 mx-4 lg:mx-auto max-w-5xl mt-4 mb-8">
+    <div class="rounded-full border border-white/65 dark:border-white/16 bg-white/70 dark:bg-[#111824]/70 backdrop-blur-2xl shadow-[0_12px_32px_rgba(15,23,42,0.1)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.09)] px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16 gap-6">
         
         <!-- Logo Clean -->
         <div class="flex items-center shrink-0">
