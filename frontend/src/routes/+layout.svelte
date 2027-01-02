@@ -49,10 +49,28 @@
     if (p.startsWith("/impacto")) return "bg-[#E4E6F2] dark:bg-[#131420]";
     return "bg-[#E6EAF0] dark:bg-[#0B0E14]";
   });
+  // Fondo fotográfico atmosférico de Piura en el tercio superior (se funde suavemente con sectionBg)
+  let heroBgImage = $derived.by(() => {
+    const p = $page.url.pathname;
+    if (p.startsWith("/hidrologia")) return "/bg/piura-rio.jpg";
+    return "/bg/piura-lluvia.jpg";
+  });
 </script>
 
-<div class="min-h-screen flex flex-col overflow-x-clip {sectionBg} font-sans selection:bg-blue-500 selection:text-white transition-colors duration-500">
-  
+<div class="relative min-h-screen flex flex-col overflow-x-clip {sectionBg} font-sans selection:bg-blue-500 selection:text-white transition-colors duration-500">
+  <!-- Fondo fotográfico atmosférico difuminado de Piura solo en la parte superior -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute top-0 inset-x-0 h-[440px] z-0 overflow-hidden"
+    style="-webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.5) 55%, rgba(0,0,0,0) 100%);"
+  >
+    <img
+      src={heroBgImage}
+      alt=""
+      class="w-full h-full object-cover object-center blur-md scale-110 opacity-30 dark:opacity-25 saturate-90 transition-opacity duration-500"
+    />
+  </div>
+
   <!-- Navbar Floating Pill -->
   <nav class="sticky top-4 z-50 mx-4 lg:mx-auto max-w-5xl mt-4 mb-8 transition-all duration-300">
     <div class="bg-white/90 dark:bg-[#1A1D24]/90 backdrop-blur-xl border border-slate-300/70 dark:border-white/12 rounded-full shadow-sm px-4 sm:px-6 lg:px-8">
@@ -60,7 +78,7 @@
         
         <!-- Logo Clean -->
         <div class="flex items-center shrink-0">
-          <span class="font-bold text-2xl tracking-tight text-[#1D1D1F] dark:text-white">
+          <span class="font-display font-extrabold text-2xl tracking-tight text-[#1D1D1F] dark:text-white">
             PULSO
           </span>
         </div>
@@ -189,16 +207,16 @@
   </nav>
 
   <!-- Main Content -->
-  <main class="flex-grow">
+  <main class="relative z-10 flex-grow">
     {@render children()}
   </main>
 
   <!-- Footer Clean Minimalism -->
-  <footer class="bg-transparent mt-16 py-12 transition-colors duration-300 border-t border-slate-200/50 dark:border-white/5">
+  <footer class="relative z-10 bg-transparent mt-16 py-12 transition-colors duration-300 border-t border-slate-200/50 dark:border-white/5">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div class="max-w-md">
-          <span class="inline-block text-slate-900 dark:text-white font-bold text-lg tracking-tight mb-2">PULSO</span>
+          <span class="font-display inline-block text-slate-900 dark:text-white font-extrabold text-lg tracking-tight mb-2">PULSO</span>
           <p class="text-[13px] text-slate-500 dark:text-slate-400 leading-relaxed">
             Sistema satelital de alerta temprana ante El Niño Costero.
           </p>
