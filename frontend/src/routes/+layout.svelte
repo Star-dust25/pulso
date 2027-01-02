@@ -59,17 +59,20 @@
 </script>
 
 <div class="relative min-h-screen flex flex-col overflow-x-clip {sectionBg} font-sans selection:bg-blue-500 selection:text-white transition-colors duration-500">
-  <!-- Fondo fotográfico atmosférico difuminado de Piura + lluvia sutil en el tercio superior -->
+  <!-- Fondo fotográfico atmosférico fijo de Piura + lluvia y relámpagos en toda la pantalla -->
   <div
     aria-hidden="true"
-    class="pointer-events-none absolute top-0 inset-x-0 h-[480px] z-0 overflow-hidden"
-    style="-webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.55) 55%, rgba(0,0,0,0) 100%);"
+    class="pointer-events-none fixed inset-0 z-0 overflow-hidden"
   >
     <img
       src={heroBgImage}
       alt=""
-      class="w-full h-full object-cover object-center blur-[3px] scale-105 opacity-35 dark:opacity-35 saturate-90 transition-opacity duration-500"
+      class="w-full h-full object-cover object-center blur-[4px] scale-105 opacity-25 dark:opacity-28 saturate-90 transition-opacity duration-500"
     />
+    <!-- Velo suave inferior para garantizar legibilidad en todo el scroll -->
+    <div
+      class="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#E6EAF0]/80 dark:to-[#0B0E14]/85"
+    ></div>
     <!-- Lluvia y relámpagos orgánicos en Canvas HTML5 (estilo Apple Weather) -->
     <StormCanvas dark={isDarkMode} />
   </div>
