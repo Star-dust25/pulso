@@ -36,6 +36,26 @@
         ? "ambar"
         : "verde",
   );
+
+  const MESES_EN_ES: Record<string, string> = {
+    Jan: "ene", Feb: "feb", Mar: "mar", Apr: "abr", May: "may", Jun: "jun",
+    Jul: "jul", Aug: "ago", Sep: "sep", Oct: "oct", Nov: "nov", Dec: "dic",
+  };
+
+  function formatFechaEs(raw: string | null | undefined): string {
+    if (!raw) return "—";
+    const mDia = raw.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+    if (mDia) {
+      const mes = MESES_EN_ES[mDia[2]] ?? mDia[2].toLowerCase();
+      return `${parseInt(mDia[1], 10)} ${mes} ${mDia[3]}`;
+    }
+    const mMes = raw.match(/^([A-Za-z]{3})-(\d{4})$/);
+    if (mMes) {
+      const mes = MESES_EN_ES[mMes[1]] ?? mMes[1].toLowerCase();
+      return `${mes[0].toUpperCase()}${mes.slice(1)} ${mMes[2]}`;
+    }
+    return raw;
+  }
 </script>
 
 <svelte:head>
@@ -163,7 +183,6 @@
     {#if activeTab === "estado"}
     <DashboardContainer
       titulo="Monitor de Etapas de Alerta"
-      subtitulo="Evaluación del precursor térmico oceánico y confirmación posterior en el bosque seco."
       headerRight={selectorVista}
       tourSteps={[
         { element: '#precursor-valor', popover: { title: 'Precursor Oceánico', description: 'Mide la anomalía térmica diaria en la región Niño 1+2. Valores altos son el primer signo de alerta.' } },
@@ -193,8 +212,8 @@
           )} °C"
           estadoActivo={data.etapa1_activa}
           estadoTexto={data.etapa1_activa ? "ACTIVA" : "INACTIVA"}
-          umbralTexto="Anomalía diaria ≥ +{data.umbral_precursor} °C (15 días)"
-          fechaTexto={data.fecha_precursor}
+          umbralTexto="Mar ≥ +{data.umbral_precursor} °C por 15 días seguidos"
+          fechaTexto={formatFechaEs(data.fecha_precursor)}
           fuenteTexto="NOAA (OISST v2.1)"
           state={data.etapa1_activa ? "alerta" : "normal"}
           theme="red"
@@ -218,8 +237,8 @@
           valorTexto="{data.z_msavi > 0 ? '+' : ''}{data.z_msavi.toFixed(2)} σ"
           estadoActivo={data.etapa2_activa}
           estadoTexto={data.etapa2_activa ? "CONFIRMA" : "NO CONFIRMA"}
-          umbralTexto="z(MSAVI) ≥ +{data.umbral_msavi} σ (mes cerrado)"
-          fechaTexto="{data.fecha_msavi}{data.cobertura_msavi != null ? ` (${Math.round(data.cobertura_msavi * 100)}% área útil)` : ''}"
+          umbralTexto="Bosque seco ≥ +{data.umbral_msavi} σ (mes cerrado)"
+          fechaTexto="{formatFechaEs(data.fecha_msavi)}{data.cobertura_msavi != null ? ` (${Math.round(data.cobertura_msavi * 100)}% área útil)` : ''}"
           fuenteTexto="NASA / USGS (Landsat 8–9)"
           state={data.etapa2_activa ? "alerta" : "normal"}
           theme="green"

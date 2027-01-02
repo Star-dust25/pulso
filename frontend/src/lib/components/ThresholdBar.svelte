@@ -59,17 +59,22 @@
   class="flex flex-col flex-1 w-full bg-white dark:bg-[#1C1C1E] p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-200/60 dark:border-white/5"
 >
   <!-- Header -->
-  <div class="flex justify-between items-end mb-6">
+  <div class="flex items-start justify-between gap-3 mb-5">
     <div>
       <h3
         class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1"
       >
         {titulo}
       </h3>
-      <div id="{tourIdPrefix ? tourIdPrefix + '-valor' : ''}" class="text-5xl font-semibold tracking-tight {colorText}">
+      <div id="{tourIdPrefix ? tourIdPrefix + '-valor' : ''}" class="text-5xl font-semibold tracking-tight {colorText} tabular-nums">
         {valorTexto}
       </div>
     </div>
+    <span
+      class="px-3 py-1 rounded-full text-[12px] font-semibold tracking-wider uppercase shrink-0 {activeBadge}"
+    >
+      {estadoTexto}
+    </span>
   </div>
 
   <!-- Threshold Bar Container -->
@@ -102,25 +107,12 @@
     </div>
   </div>
 
-  <!-- Subtitle / Details Card -->
+  <!-- Detalles limpios sin caja dentro de caja -->
   <div id="{tourIdPrefix ? tourIdPrefix + '-detalles' : ''}"
-    class="mt-4 flex flex-col justify-between gap-4 bg-[#F5F5F7] dark:bg-black border border-slate-200/60 dark:border-white/5 p-5 rounded-2xl flex-1"
+    class="mt-5 pt-4 border-t border-slate-200/70 dark:border-white/10 flex flex-col justify-between gap-3.5 flex-1"
   >
     <div
-      class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
-    >
-      <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
-        >Estado actual</span
-      >
-      <span
-        class="px-3 py-1 rounded-full text-[12px] font-semibold tracking-wider uppercase {activeBadge}"
-      >
-        {estadoTexto}
-      </span>
-    </div>
-
-    <div
-      class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-4"
+      class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4"
     >
       <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
         >Criterio</span
@@ -132,7 +124,7 @@
     </div>
 
     <div
-      class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-4"
+      class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-3.5"
     >
       <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
         >Última medición</span
@@ -144,10 +136,10 @@
 
     {#if fuenteTexto}
       <div
-        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-4"
+        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-3.5"
       >
         <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
-          >Fuente de datos</span
+          >Fuente</span
         >
         <span class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
           >{fuenteTexto}</span
