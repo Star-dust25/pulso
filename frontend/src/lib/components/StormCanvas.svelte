@@ -94,21 +94,21 @@
     let bolt: Bolt | null = null;
     let cloudFlash = 0;
     let cloudFlashX = 0.5;
-    let framesUntilNextStorm = 80 + Math.floor(Math.random() * 40);
+    let framesUntilNextStorm = 180 + Math.floor(Math.random() * 120);
     let rafId = 0;
 
     function crearGotas(w: number, h: number) {
-      const cantidad = Math.min(130, Math.max(55, Math.floor(w / 13)));
+      const cantidad = Math.min(100, Math.max(45, Math.floor(w / 16)));
       drops = Array.from({ length: cantidad }, () => {
         const depth = Math.random(); // 0 = fondo, 1 = primer plano
         return {
           x: Math.random() * (w + 160) - 80,
           y: Math.random() * h,
-          len: 11 + depth * 18,
-          speed: 6.5 + depth * 8.5,
-          width: 0.55 + depth * 0.75,
-          alpha: 0.14 + depth * 0.34,
-          wind: -1.4 - depth * 1.4,
+          len: 10 + depth * 15,
+          speed: 3.0 + depth * 3.8,
+          width: 0.55 + depth * 0.65,
+          alpha: 0.12 + depth * 0.28,
+          wind: -0.7 - depth * 0.7,
         };
       });
     }
@@ -136,20 +136,20 @@
 
       ctx!.clearRect(0, 0, width, height);
 
-      // 1. Disparo orgánico de relámpagos / rayos cada ~3.5-6.5 s (punto ideal UI/UX)
+      // 1. Disparo orgánico y relajado de relámpagos / rayos cada ~10-18 s
       framesUntilNextStorm--;
       if (framesUntilNextStorm <= 0 && !bolt) {
-        const conRayo = Math.random() < 0.82;
+        const conRayo = Math.random() < 0.75;
         if (conRayo) {
           bolt = generarRayo(width, height);
-          cloudFlash = dark ? 0.34 : 0.24;
+          cloudFlash = dark ? 0.22 : 0.16;
           cloudFlashX = bolt.originX / Math.max(1, width);
         } else {
           // Solo resplandor lejano entre nubes
-          cloudFlash = dark ? 0.24 : 0.16;
+          cloudFlash = dark ? 0.16 : 0.12;
           cloudFlashX = 0.15 + Math.random() * 0.7;
         }
-        framesUntilNextStorm = 210 + Math.floor(Math.random() * 180);
+        framesUntilNextStorm = 600 + Math.floor(Math.random() * 480);
       }
 
       // 2. Resplandor atmosférico en nubes superiores
