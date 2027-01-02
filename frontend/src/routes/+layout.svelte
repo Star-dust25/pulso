@@ -4,6 +4,7 @@
   import { fly } from "svelte/transition";
   import { onMount } from "svelte";
   import type { Snippet } from "svelte";
+  import StormCanvas from "$lib/components/StormCanvas.svelte";
 
   let { children } = $props<{ children: Snippet }>();
 
@@ -69,9 +70,8 @@
       alt=""
       class="w-full h-full object-cover object-center blur-[3px] scale-105 opacity-35 dark:opacity-35 saturate-90 transition-opacity duration-500"
     />
-    <!-- Capas sutiles de lluvia diagonal animada (GPU, sin afectar legibilidad) -->
-    <div class="rain-layer rain-layer-back"></div>
-    <div class="rain-layer rain-layer-front"></div>
+    <!-- Lluvia y relámpagos orgánicos en Canvas HTML5 (estilo Apple Weather) -->
+    <StormCanvas dark={isDarkMode} />
   </div>
 
   <!-- Navbar Floating Pill -->
@@ -249,69 +249,3 @@
     </div>
   </footer>
 </div>
-
-<style>
-  @keyframes rain-fall {
-    0% {
-      background-position: 0 0;
-    }
-    100% {
-      background-position: -90px 420px;
-    }
-  }
-
-  .rain-layer {
-    position: absolute;
-    inset: -40px;
-    pointer-events: none;
-    background-repeat: repeat;
-    will-change: background-position;
-  }
-
-  .rain-layer-back {
-    background-image:
-      radial-gradient(1px 18px at 18% 20%, rgba(148, 197, 255, 0.28) 0%, transparent 100%),
-      radial-gradient(1px 22px at 46% 65%, rgba(148, 197, 255, 0.22) 0%, transparent 100%),
-      radial-gradient(1px 16px at 78% 35%, rgba(148, 197, 255, 0.26) 0%, transparent 100%),
-      radial-gradient(1px 20px at 90% 80%, rgba(148, 197, 255, 0.2) 0%, transparent 100%);
-    background-size: 260px 210px;
-    transform: rotate(10deg);
-    opacity: 0.75;
-    animation: rain-fall 2.6s linear infinite;
-  }
-
-  .rain-layer-front {
-    background-image:
-      radial-gradient(1.2px 26px at 12% 30%, rgba(203, 229, 255, 0.34) 0%, transparent 100%),
-      radial-gradient(1.2px 30px at 38% 12%, rgba(203, 229, 255, 0.28) 0%, transparent 100%),
-      radial-gradient(1.2px 24px at 66% 58%, rgba(203, 229, 255, 0.32) 0%, transparent 100%),
-      radial-gradient(1.2px 28px at 88% 42%, rgba(203, 229, 255, 0.26) 0%, transparent 100%);
-    background-size: 320px 210px;
-    transform: rotate(10deg);
-    opacity: 0.8;
-    animation: rain-fall 1.65s linear infinite;
-  }
-
-  :global(:not(.dark)) .rain-layer-back {
-    background-image:
-      radial-gradient(1px 18px at 18% 20%, rgba(51, 88, 138, 0.24) 0%, transparent 100%),
-      radial-gradient(1px 22px at 46% 65%, rgba(51, 88, 138, 0.2) 0%, transparent 100%),
-      radial-gradient(1px 16px at 78% 35%, rgba(51, 88, 138, 0.22) 0%, transparent 100%),
-      radial-gradient(1px 20px at 90% 80%, rgba(51, 88, 138, 0.18) 0%, transparent 100%);
-  }
-
-  :global(:not(.dark)) .rain-layer-front {
-    background-image:
-      radial-gradient(1.2px 26px at 12% 30%, rgba(37, 74, 126, 0.28) 0%, transparent 100%),
-      radial-gradient(1.2px 30px at 38% 12%, rgba(37, 74, 126, 0.24) 0%, transparent 100%),
-      radial-gradient(1.2px 24px at 66% 58%, rgba(37, 74, 126, 0.26) 0%, transparent 100%),
-      radial-gradient(1.2px 28px at 88% 42%, rgba(37, 74, 126, 0.22) 0%, transparent 100%);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .rain-layer-back,
-    .rain-layer-front {
-      animation: none;
-    }
-  }
-</style>
