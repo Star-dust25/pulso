@@ -50,21 +50,21 @@
 
   {#if loading}
     <div class="animate-pulse w-full mt-2">
-      <!-- Tabs Skeleton -->
-      <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 mb-10 shadow-inner">
-        <div class="h-10 w-32 bg-slate-200/50 dark:bg-white/10 rounded-full"></div>
-        <div class="h-10 w-48 bg-slate-200/50 dark:bg-white/10 rounded-full ml-1"></div>
-      </div>
-
       <!-- Dashboard Container Skeleton -->
       <div class="w-full">
-        <!-- Header Minimalista -->
+        <!-- Header Minimalista + Pastillas alineadas a la derecha -->
         <div class="mb-2 px-2">
-          <div class="flex items-start sm:items-center mb-2 sm:mb-0">
-            <div class="h-8 w-64 bg-slate-200/60 dark:bg-white/10 rounded-lg"></div>
-            <div class="ml-4 h-8 w-8 bg-[#007AFF]/10 dark:bg-[#007AFF]/20 rounded-full shrink-0"></div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center">
+              <div class="h-8 w-64 bg-slate-300/60 dark:bg-white/10 rounded-lg"></div>
+              <div class="ml-4 h-8 w-8 bg-[#007AFF]/10 dark:bg-[#007AFF]/20 rounded-full shrink-0"></div>
+            </div>
+            <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1 shadow-inner self-start sm:self-center">
+              <div class="h-8 w-20 bg-slate-300/60 dark:bg-white/15 rounded-full"></div>
+              <div class="h-8 w-24 bg-slate-300/40 dark:bg-white/5 rounded-full ml-1"></div>
+            </div>
           </div>
-          <div class="h-4 w-full max-w-4xl bg-slate-200/50 dark:bg-white/5 rounded-lg mt-3"></div>
+          <div class="h-4 w-full max-w-xl bg-slate-300/50 dark:bg-white/5 rounded-lg mt-2.5"></div>
         </div>
         
         <!-- Grid -->
@@ -134,33 +134,37 @@
       {error}
     </div>
   {:else if data}
-    <!-- Navegación por pestañas Clean Minimalism -->
-    <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1.5 mb-10 shadow-inner">
-      <button
-        onclick={() => (activeTab = "estado")}
-        class="px-6 py-2.5 font-medium text-sm transition-all rounded-full
-          {activeTab === 'estado'
-            ? 'bg-[#007AFF] text-white shadow-sm'
-            : 'text-[#1D1D1F]/60 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
-      >
-        Estado Actual
-      </button>
-      <button
-        onclick={() => (activeTab = "graficos")}
-        class="px-6 py-2.5 font-medium text-sm transition-all rounded-full
-          {activeTab === 'graficos'
-            ? 'bg-[#007AFF] text-white shadow-sm'
-            : 'text-[#1D1D1F]/60 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
-      >
-        Gráficos y Tendencias
-      </button>
-    </div>
+    {#snippet selectorVista()}
+      <div class="inline-flex bg-[#AAAAAA]/20 dark:bg-white/10 rounded-full p-1 shadow-inner">
+        <button
+          type="button"
+          onclick={() => (activeTab = "estado")}
+          class="px-4 py-1.5 font-semibold text-sm transition-all rounded-full
+            {activeTab === 'estado'
+              ? 'bg-[#007AFF] text-white shadow-sm'
+              : 'text-[#1D1D1F]/65 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
+        >
+          Inicio
+        </button>
+        <button
+          type="button"
+          onclick={() => (activeTab = "graficos")}
+          class="px-4 py-1.5 font-semibold text-sm transition-all rounded-full
+            {activeTab === 'graficos'
+              ? 'bg-[#007AFF] text-white shadow-sm'
+              : 'text-[#1D1D1F]/65 hover:text-[#1D1D1F] dark:text-[#AAAAAA] dark:hover:text-white'}"
+        >
+          Gráficos
+        </button>
+      </div>
+    {/snippet}
 
     <!-- Dashboard Content -->
     {#if activeTab === "estado"}
     <DashboardContainer
       titulo="Monitor de Etapas de Alerta"
       subtitulo="Evaluación del precursor térmico oceánico y confirmación posterior en el bosque seco."
+      headerRight={selectorVista}
       tourSteps={[
         { element: '#precursor-valor', popover: { title: 'Precursor Oceánico', description: 'Mide la anomalía térmica diaria en la región Niño 1+2. Valores altos son el primer signo de alerta.' } },
         { element: '#precursor-barra', popover: { title: 'Umbral Oceánico', description: 'Visualiza qué tan lejos estamos del umbral operativo que desencadena el precursor.' } },
@@ -266,6 +270,7 @@
       <DashboardContainer
         titulo="Confirmación Territorial — Serie Mensual"
         subtitulo="Anomalía z(MSAVI) del bosque seco, últimos meses. El mismo indicador que confirmó el desastre de 2017."
+        headerRight={selectorVista}
         tourSteps={[
           { element: '#msavi-chart-canvas', popover: { title: 'Compuestos Mensuales', description: 'Cada barra representa el nivel de verdor promedio (Landsat 8) durante ese mes entero en la región.' } },
           { element: '#msavi-chart-legend', popover: { title: 'Línea de Confirmación', description: 'La línea roja marca el umbral operativo. Si una barra cruza esta línea, confirma el inicio del Niño Costero en tierra.' } }
