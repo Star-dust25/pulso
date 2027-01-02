@@ -94,7 +94,7 @@
     let bolt: Bolt | null = null;
     let cloudFlash = 0;
     let cloudFlashX = 0.5;
-    let framesUntilNextStorm = 120 + Math.floor(Math.random() * 160);
+    let framesUntilNextStorm = 80 + Math.floor(Math.random() * 40);
     let rafId = 0;
 
     function crearGotas(w: number, h: number) {
@@ -136,10 +136,10 @@
 
       ctx!.clearRect(0, 0, width, height);
 
-      // 1. Disparo orgánico de relámpagos / rayos cada ~5-11 s
+      // 1. Disparo orgánico de relámpagos / rayos cada ~3.5-6.5 s (punto ideal UI/UX)
       framesUntilNextStorm--;
       if (framesUntilNextStorm <= 0 && !bolt) {
-        const conRayo = Math.random() < 0.7;
+        const conRayo = Math.random() < 0.82;
         if (conRayo) {
           bolt = generarRayo(width, height);
           cloudFlash = dark ? 0.34 : 0.24;
@@ -149,7 +149,7 @@
           cloudFlash = dark ? 0.24 : 0.16;
           cloudFlashX = 0.15 + Math.random() * 0.7;
         }
-        framesUntilNextStorm = 280 + Math.floor(Math.random() * 360);
+        framesUntilNextStorm = 210 + Math.floor(Math.random() * 180);
       }
 
       // 2. Resplandor atmosférico en nubes superiores
