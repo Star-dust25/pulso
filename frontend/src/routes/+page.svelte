@@ -204,7 +204,7 @@
         <ThresholdBar
           valor={data.precursor}
           minVal={-1.0}
-          maxVal={Math.max(6.0, Math.ceil(data.precursor + 1.0))}
+          maxVal={Math.max(6.0, Math.ceil(data.precursor * 1.35))}
           umbral={data.umbral_precursor}
           titulo="1. Precursor Oceánico"
           valorTexto="{data.precursor > 0 ? '+' : ''}{data.precursor.toFixed(
@@ -228,7 +228,7 @@
         <ThresholdBar
           valor={data.z_msavi}
           minVal={-1.5}
-          maxVal={Math.max(4.0, Math.ceil(data.z_msavi + 0.5))}
+          maxVal={Math.max(4.0, Math.ceil(data.z_msavi * 1.35))}
           umbral={data.umbral_msavi}
           titulo="2. Confirmación Territorial"
           valorTexto="{data.z_msavi > 0 ? '+' : ''}{data.z_msavi.toFixed(2)} σ"

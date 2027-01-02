@@ -31,10 +31,10 @@
     tourIdPrefix?: string;
   }>();
 
-  // Clamp value for visual representation (cappeado al 88% para que nunca se llene hasta el borde)
+  // Clamp value for visual representation (cappeado al 82% para que nunca se llene hasta el borde)
   let v_clamp = $derived(Math.max(minVal, Math.min(maxVal, valor)));
   let percentage = $derived(
-    Math.min(88, Math.max(0, ((v_clamp - minVal) / (maxVal - minVal)) * 100))
+    Math.min(82, Math.max(0, ((v_clamp - minVal) / (maxVal - minVal)) * 100))
   );
   let umbralPercentage = $derived(
     ((umbral - minVal) / (maxVal - minVal)) * 100,
@@ -81,11 +81,13 @@
   <div id="{tourIdPrefix ? tourIdPrefix + '-barra' : ''}"
     class="relative w-full h-4 bg-[#F5F5F7] dark:bg-black rounded-full overflow-hidden my-4"
   >
-    <!-- Progress Fill -->
+    <!-- Progress Fill con pulso de izquierda a derecha -->
     <div
-      class="absolute top-0 left-0 h-full rounded-full transition-all duration-1000 ease-out {colorFill}"
+      class="absolute top-0 left-0 h-full rounded-full overflow-hidden transition-all duration-1000 ease-out {colorFill}"
       style="width: {percentage}%"
-    ></div>
+    >
+      <div class="threshold-shimmer absolute inset-0"></div>
+    </div>
 
     <!-- Threshold Marker -->
     <div
@@ -149,3 +151,24 @@
 
   </div>
 </div>
+
+<style>
+  @keyframes threshold-shimmer-slide {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  .threshold-shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.38) 50%,
+      transparent 100%
+    );
+    animation: threshold-shimmer-slide 2.4s ease-in-out infinite;
+  }
+</style>
