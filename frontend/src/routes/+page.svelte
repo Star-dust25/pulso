@@ -206,15 +206,17 @@
           minVal={-1.0}
           maxVal={Math.max(6.0, Math.ceil(data.precursor * 1.35))}
           umbral={data.umbral_precursor}
-          titulo="1. Precursor Oceánico"
-          valorTexto="{data.precursor > 0 ? '+' : ''}{data.precursor.toFixed(
-            2,
-          )} °C"
+          titulo="Temperatura del mar"
+          valorTexto="{data.precursor > 0 ? '+' : ''}{data.precursor.toFixed(2)}"
+          unidadTexto="°C"
           estadoActivo={data.etapa1_activa}
-          estadoTexto={data.etapa1_activa ? "ACTIVA" : "INACTIVA"}
-          umbralTexto="Mar ≥ +{data.umbral_precursor} °C por 15 días seguidos"
+          estadoTexto={data.etapa1_activa ? "Activa" : "Normal"}
+          umbralTexto={data.etapa1_activa
+            ? `Supera el umbral de +${data.umbral_precursor} °C por más de 15 días seguidos.`
+            : `Se activa si el mar supera +${data.umbral_precursor} °C por 15 días seguidos.`}
           fechaTexto={formatFechaEs(data.fecha_precursor)}
-          fuenteTexto="NOAA (OISST v2.1)"
+          fuenteTexto="NOAA OISST v2.1"
+          bgImage="/bg/panel-mar.jpg"
           state={data.etapa1_activa ? "alerta" : "normal"}
           theme="red"
           tourIdPrefix="precursor"
@@ -230,13 +232,17 @@
           minVal={-1.5}
           maxVal={Math.max(4.0, Math.ceil(data.z_msavi * 1.35))}
           umbral={data.umbral_msavi}
-          titulo="2. Confirmación Territorial"
-          valorTexto="{data.z_msavi > 0 ? '+' : ''}{data.z_msavi.toFixed(2)} σ"
+          titulo="Bosque seco"
+          valorTexto="{data.z_msavi > 0 ? '+' : ''}{data.z_msavi.toFixed(2)}"
+          unidadTexto="σ"
           estadoActivo={data.etapa2_activa}
-          estadoTexto={data.etapa2_activa ? "CONFIRMA" : "NO CONFIRMA"}
-          umbralTexto="Bosque seco ≥ +{data.umbral_msavi} σ (mes cerrado)"
-          fechaTexto="{formatFechaEs(data.fecha_msavi)}{data.cobertura_msavi != null ? ` (${Math.round(data.cobertura_msavi * 100)}% área útil)` : ''}"
-          fuenteTexto="NASA / USGS (Landsat 8–9)"
+          estadoTexto={data.etapa2_activa ? "Confirmada" : "Sin confirmar"}
+          umbralTexto={data.etapa2_activa
+            ? `El bosque seco reverdeció por encima de +${data.umbral_msavi} σ en el último mes cerrado.`
+            : `Confirma lluvias en tierra al superar +${data.umbral_msavi} σ en mes cerrado.`}
+          fechaTexto="{formatFechaEs(data.fecha_msavi)}{data.cobertura_msavi != null ? ` (${Math.round(data.cobertura_msavi * 100)}% útil)` : ''}"
+          fuenteTexto="Landsat 8–9"
+          bgImage="/bg/panel-bosque.jpg"
           state={data.etapa2_activa ? "alerta" : "normal"}
           theme="green"
           tourIdPrefix="msavi"
@@ -246,7 +252,7 @@
       <!-- Conector visual de cadena: Etapa 1 (Mar) -> Etapa 2 (Tierra) -> Etapa 3 (Río Piura) -->
       <a
         href="/hidrologia"
-        class="mt-6 group flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#171C26] hover:border-blue-400/70 dark:hover:border-blue-400/50 rounded-2xl px-5 py-4 border border-slate-300/75 dark:border-white/12 shadow-xs transition-all"
+        class="mt-6 group flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white/75 dark:bg-[#111824]/72 backdrop-blur-xl hover:border-blue-400/70 dark:hover:border-blue-400/50 rounded-2xl px-5 py-4 border border-white/70 dark:border-white/14 shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.07)] transition-all"
       >
         <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-sm font-semibold">
           <span class="inline-flex items-center gap-1.5 text-[#1D1D1F] dark:text-white">

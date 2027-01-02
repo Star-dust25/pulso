@@ -6,11 +6,13 @@
     umbral,
     titulo,
     valorTexto,
+    unidadTexto = "",
     estadoActivo,
     estadoTexto,
     umbralTexto,
     fechaTexto,
     fuenteTexto = "",
+    bgImage = "",
     state = "normal",
     theme = "blue",
     tourIdPrefix = "",
@@ -21,11 +23,13 @@
     umbral: number;
     titulo: string;
     valorTexto: string;
+    unidadTexto?: string;
     estadoActivo: boolean;
     estadoTexto: string;
     umbralTexto: string;
     fechaTexto: string;
     fuenteTexto?: string;
+    bgImage?: string;
     state?: "normal" | "alerta";
     theme?: "red" | "green";
     tourIdPrefix?: string;
@@ -41,115 +45,145 @@
   );
 
   let colorFill = $derived(theme === "red" ? "bg-red-500" : "bg-emerald-500");
-
   let colorText = $derived(
-    theme === "red" ? "text-red-500" : "text-emerald-500",
+    theme === "red" ? "text-red-500 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400",
   );
-
-  let activeBadge = $derived(
+  let dotCls = $derived(
     estadoActivo
       ? theme === "red"
-        ? "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400"
-        : "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
-      : "bg-slate-50 dark:bg-white/5 text-slate-500 dark:text-slate-400",
+        ? "bg-red-500"
+        : "bg-emerald-500"
+      : "bg-slate-400",
+  );
+  let ringCls = $derived(
+    theme === "red" ? "bg-red-400/60" : "bg-emerald-400/60",
+  );
+  let statusTextCls = $derived(
+    estadoActivo
+      ? theme === "red"
+        ? "text-red-600 dark:text-red-400"
+        : "text-emerald-600 dark:text-emerald-400"
+      : "text-slate-500 dark:text-slate-400",
   );
 </script>
 
 <div
-  class="flex flex-col flex-1 w-full bg-white dark:bg-[#171C26] p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-300/75 dark:border-white/12"
+  class="relative overflow-hidden flex flex-col flex-1 w-full bg-white/75 dark:bg-[#111824]/72 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-white/70 dark:border-white/14 shadow-[0_10px_32px_rgba(15,23,42,0.07)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
 >
-  <!-- Header -->
-  <div class="flex items-start justify-between gap-3 mb-5">
-    <div>
-      <h3
-        class="text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3"
-      >
+  <!-- Fotografía atmosférica sutil de Piura integrada en el vidrio -->
+  {#if bgImage}
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+      style="-webkit-mask-image: linear-gradient(155deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(155deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0) 100%);"
+    >
+      <img
+        src={bgImage}
+        alt=""
+        class="w-full h-full object-cover object-center scale-105 opacity-22 dark:opacity-30 saturate-90"
+      />
+    </div>
+  {/if}
+
+  <div class="relative z-10 flex flex-col flex-1">
+    <!-- Cabecera editorial limpia: título real + indicador pulsante -->
+    <div class="flex items-center justify-between gap-3 mb-4">
+      <h3 class="text-xl sm:text-2xl font-bold tracking-tight text-[#1D1D1F] dark:text-white leading-tight">
         {titulo}
       </h3>
-      <div id="{tourIdPrefix ? tourIdPrefix + '-valor' : ''}" class="inline-block text-5xl font-semibold tracking-tight leading-none {colorText} tabular-nums">
-        {valorTexto}
+      <div class="inline-flex items-center gap-2 shrink-0">
+        <span class="relative flex h-2.5 w-2.5">
+          {#if estadoActivo}
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 {ringCls}"></span>
+          {/if}
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 {dotCls}"></span>
+        </span>
+        <span class="text-sm font-semibold {statusTextCls}">
+          {estadoTexto}
+        </span>
       </div>
     </div>
-    <span
-      class="px-3 py-1 rounded-full text-[12px] font-semibold tracking-wider uppercase shrink-0 {activeBadge}"
-    >
-      {estadoTexto}
-    </span>
-  </div>
 
-  <!-- Threshold Bar Container -->
-  <div id="{tourIdPrefix ? tourIdPrefix + '-barra' : ''}"
-    class="relative w-full h-4 bg-[#F5F5F7] dark:bg-black rounded-full overflow-hidden my-4"
-  >
-    <!-- Progress Fill con pulso de izquierda a derecha -->
-    <div
-      class="absolute top-0 left-0 h-full rounded-full overflow-hidden transition-all duration-1000 ease-out {colorFill}"
-      style="width: {percentage}%"
-    >
-      <div class="threshold-shimmer absolute inset-0"></div>
+    <!-- Cifra principal con unidad separada tipográficamente -->
+    <div class="mb-4">
+      <div
+        id="{tourIdPrefix ? tourIdPrefix + '-valor' : ''}"
+        class="inline-flex items-baseline leading-none tabular-nums"
+      >
+        <span class="text-5xl sm:text-[54px] font-bold tracking-tight {colorText}">
+          {valorTexto}
+        </span>
+        {#if unidadTexto}
+          <span class="text-2xl font-medium ml-1.5 {colorText} opacity-75">
+            {unidadTexto}
+          </span>
+        {/if}
+      </div>
     </div>
 
-    <!-- Threshold Marker -->
+    <!-- Barra de progreso con barrido luminoso de izquierda a derecha -->
     <div
-      class="absolute top-0 bottom-0 w-[2px] bg-slate-900 dark:bg-white z-10"
-      style="left: {umbralPercentage}%"
-    ></div>
-  </div>
-
-  <!-- Threshold Label -->
-  <div
-    class="relative w-full h-6 text-[11px] text-slate-500 dark:text-slate-400 font-medium tracking-wide"
-  >
-    <div
-      class="absolute -translate-x-1/2 flex flex-col items-center"
-      style="left: {umbralPercentage}%"
-    >
-      <div class="w-px h-2 bg-slate-300 dark:bg-slate-600 mb-1"></div>
-      Umbral ({umbral > 0 ? "+" : ""}{umbral})
-    </div>
-  </div>
-
-  <!-- Detalles limpios sin caja dentro de caja (con padding simétrico para el spotlight del tour) -->
-  <div class="mt-5 pt-3 border-t border-slate-200/70 dark:border-white/10 flex-1 flex flex-col">
-    <div
-      id="{tourIdPrefix ? tourIdPrefix + '-detalles' : ''}"
-      class="py-2 px-1 -mx-1 flex flex-col justify-between gap-3.5 flex-1"
+      id="{tourIdPrefix ? tourIdPrefix + '-barra' : ''}"
+      class="relative w-full h-3.5 bg-slate-900/10 dark:bg-black/55 rounded-full overflow-hidden my-3"
     >
       <div
-        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4"
+        class="absolute top-0 left-0 h-full rounded-full overflow-hidden transition-all duration-1000 ease-out {colorFill}"
+        style="width: {percentage}%"
       >
-        <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
-          >Criterio</span
-        >
-        <span
-          class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
-          >{umbralTexto}</span
-        >
+        <div class="threshold-shimmer absolute inset-0"></div>
       </div>
 
       <div
-        class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-3.5"
-      >
-        <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
-          >Última medición</span
-        >
-        <span class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
-          >{fechaTexto}</span
-        >
-      </div>
+        class="absolute top-0 bottom-0 w-[2.5px] bg-slate-900 dark:bg-white z-10"
+        style="left: {umbralPercentage}%"
+      ></div>
+    </div>
 
-      {#if fuenteTexto}
-        <div
-          class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-4 border-t border-slate-200/60 dark:border-white/5 pt-3.5"
-        >
-          <span class="text-[13px] text-slate-500 dark:text-slate-400 font-medium shrink-0"
-            >Fuente</span
-          >
-          <span class="text-[13px] font-semibold text-slate-900 dark:text-white text-left sm:text-right"
-            >{fuenteTexto}</span
-          >
+    <!-- Etiqueta del umbral -->
+    <div
+      class="relative w-full h-6 text-xs text-slate-600 dark:text-slate-300 font-medium"
+    >
+      <div
+        class="absolute -translate-x-1/2 flex flex-col items-center whitespace-nowrap"
+        style="left: {umbralPercentage}%"
+      >
+        <div class="w-px h-2 bg-slate-400 dark:bg-slate-500 mb-0.5"></div>
+        Umbral ({umbral > 0 ? "+" : ""}{umbral})
+      </div>
+    </div>
+
+    <!-- Bloque editorial inferior: frase humana + 2 columnas limpias -->
+    <div class="mt-5 pt-4 border-t border-slate-900/10 dark:border-white/10 flex-1 flex flex-col justify-between">
+      <div
+        id="{tourIdPrefix ? tourIdPrefix + '-detalles' : ''}"
+        class="py-1.5 px-1 -mx-1 flex flex-col justify-between gap-5 flex-1"
+      >
+        <p class="text-[15px] text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
+          {umbralTexto}
+        </p>
+
+        <div class="grid grid-cols-2 gap-4 pt-3 border-t border-slate-900/8 dark:border-white/8">
+          <div>
+            <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+              Última medición
+            </div>
+            <div class="text-[15px] font-semibold text-[#1D1D1F] dark:text-white leading-snug">
+              {fechaTexto}
+            </div>
+          </div>
+
+          {#if fuenteTexto}
+            <div class="text-right">
+              <div class="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+                Fuente
+              </div>
+              <div class="text-[15px] font-semibold text-[#1D1D1F] dark:text-white leading-snug">
+                {fuenteTexto}
+              </div>
+            </div>
+          {/if}
         </div>
-      {/if}
+      </div>
     </div>
   </div>
 </div>
