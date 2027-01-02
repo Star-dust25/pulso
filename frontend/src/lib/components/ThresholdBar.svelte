@@ -68,20 +68,23 @@
 </script>
 
 <div
-  class="relative overflow-hidden flex flex-col flex-1 w-full bg-white/75 dark:bg-[#111824]/72 backdrop-blur-xl p-6 sm:p-8 rounded-3xl border border-white/70 dark:border-white/14 shadow-[0_10px_32px_rgba(15,23,42,0.07)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.08)]"
+  class="relative overflow-hidden flex flex-col flex-1 w-full bg-white/70 dark:bg-[#111824]/65 backdrop-blur-md p-6 sm:p-8 rounded-3xl border border-white/70 dark:border-white/15 shadow-[0_10px_32px_rgba(15,23,42,0.08)] dark:shadow-[0_14px_40px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.09)]"
 >
-  <!-- Fotografía atmosférica sutil de Piura integrada en el vidrio -->
+  <!-- Fotografía atmosférica de Piura con mayor nitidez y brillo -->
   {#if bgImage}
     <div
       aria-hidden="true"
       class="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-      style="-webkit-mask-image: linear-gradient(155deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(155deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 55%, rgba(0,0,0,0) 100%);"
     >
       <img
         src={bgImage}
         alt=""
-        class="w-full h-full object-cover object-center scale-105 opacity-22 dark:opacity-30 saturate-90"
+        class="w-full h-full object-cover object-center scale-105 opacity-40 dark:opacity-55 brightness-110 dark:brightness-125 saturate-115"
       />
+      <!-- Velo suave para mantener legibilidad total del texto sin tapar la foto -->
+      <div
+        class="absolute inset-0 bg-gradient-to-b from-white/60 via-white/45 to-white/75 dark:from-[#0C121D]/55 dark:via-[#0C121D]/40 dark:to-[#0C121D]/80"
+      ></div>
     </div>
   {/if}
 
