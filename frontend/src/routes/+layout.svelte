@@ -33,7 +33,7 @@
 
   // Navigation routes
   const navItems = [
-    { path: "/", label: "Resumen", nuevo: false },
+    { path: "/", label: "Inicio", nuevo: false },
     { path: "/hidrologia", label: "Río Piura", nuevo: true },
     { path: "/monitoreo", label: "Monitoreo Satelital", nuevo: false },
     { path: "/backtest", label: "Backtest", nuevo: false },
