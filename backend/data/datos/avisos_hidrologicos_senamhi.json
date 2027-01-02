@@ -1,6 +1,486 @@
 {
-  "actualizado": "2027-01-02T15:13:38",
+  "actualizado": "2027-01-02T19:45:37",
   "avisos": [
+    {
+      "id": 71547,
+      "numero": 56,
+      "titulo": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE EGUIGUREN",
+      "estacion": "PUENTE EGUIGUREN",
+      "codigo_estacion": "210503",
+      "rio": "PIURA",
+      "nivel_codigo": 3,
+      "nivel_nombre": "Fuerte",
+      "nivel_color": "#ffa500",
+      "tendencia": "ascending",
+      "emision": "2027-01-02T11:00:00",
+      "vigencia_hasta": "2027-01-02T23:00:00",
+      "unidad": "m3/s",
+      "ultimo_valor": 1494.44,
+      "ultima_hora": "2027-01-02T11:00:00",
+      "umbrales": {
+        "yellow": 900,
+        "orange": 1300,
+        "red": 1900
+      },
+      "hidrograma_reciente": [
+        {
+          "date": "2027-01-01T12:00:00",
+          "value": 1943.4,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T13:00:00",
+          "value": 1931.49,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T14:00:00",
+          "value": 1961.35,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T15:00:00",
+          "value": 1943.4,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T16:00:00",
+          "value": 1919.63,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T17:00:00",
+          "value": 1961.35,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T18:00:00",
+          "value": 1949.37,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T19:00:00",
+          "value": 1890.2,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T20:00:00",
+          "value": 1913.72,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T21:00:00",
+          "value": 1884.35,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T22:00:00",
+          "value": 1872.68,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-01T23:00:00",
+          "value": 1843.74,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T00:00:00",
+          "value": 1849.5,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T01:00:00",
+          "value": 1798.06,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T02:00:00",
+          "value": 1769.9,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T03:00:00",
+          "value": 1753.15,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T04:00:00",
+          "value": 1708.99,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T05:00:00",
+          "value": 1681.78,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T06:00:00",
+          "value": 1654.87,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T07:00:00",
+          "value": 1622.95,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T08:00:00",
+          "value": 1591.46,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T09:00:00",
+          "value": 1539.88,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T10:00:00",
+          "value": 1509.48,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        },
+        {
+          "date": "2027-01-02T11:00:00",
+          "value": 1494.44,
+          "thresholds": {
+            "yellow": 900,
+            "orange": 1300,
+            "red": 1900
+          }
+        }
+      ]
+    },
+    {
+      "id": 71538,
+      "numero": 54,
+      "titulo": "SITUACIÓN ACTUAL DEL CAUDAL DEL RÍO CHIRA - ESTACIÓN PTE. SIMÓN RODRÍGUEZ",
+      "estacion": "PTE. SIMÓN RODRÍGUEZ",
+      "codigo_estacion": "47E0B1DE",
+      "rio": "CHIRA",
+      "nivel_codigo": 4,
+      "nivel_nombre": "Extrema",
+      "nivel_color": "#ff0000",
+      "tendencia": "ascending",
+      "emision": "2027-01-02T10:19:00",
+      "vigencia_hasta": "2027-01-03T10:00:00",
+      "unidad": "m3/s",
+      "ultimo_valor": 3033.83,
+      "ultima_hora": "2027-01-02T10:00:00",
+      "umbrales": {
+        "yellow": 600,
+        "orange": 1000,
+        "red": 1300
+      },
+      "hidrograma_reciente": [
+        {
+          "date": "2027-01-01T09:00:00",
+          "value": 1986.31,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T10:00:00",
+          "value": 1986.31,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T11:00:00",
+          "value": 1936.59,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T12:00:00",
+          "value": 1924.31,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T13:00:00",
+          "value": 1899.91,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T14:00:00",
+          "value": 1875.74,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T15:00:00",
+          "value": 1887.79,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T16:00:00",
+          "value": 1924.31,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T17:00:00",
+          "value": 1948.94,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T19:00:00",
+          "value": 2062.63,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T20:00:00",
+          "value": 2075.56,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T21:00:00",
+          "value": 2114.7,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-01T23:00:00",
+          "value": 2167.71,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T00:00:00",
+          "value": 2194.59,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T01:00:00",
+          "value": 2181.12,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T02:00:00",
+          "value": 2249.06,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T03:00:00",
+          "value": 2332.62,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T04:00:00",
+          "value": 2403.98,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T05:00:00",
+          "value": 2491.7,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T06:00:00",
+          "value": 2596.98,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T07:00:00",
+          "value": 2721.26,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T08:00:00",
+          "value": 2833.53,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T09:00:00",
+          "value": 2915.77,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        },
+        {
+          "date": "2027-01-02T10:00:00",
+          "value": 3033.83,
+          "thresholds": {
+            "yellow": 600,
+            "orange": 1000,
+            "red": 1300
+          }
+        }
+      ]
+    },
     {
       "id": 71532,
       "numero": 51,
@@ -849,246 +1329,6 @@
             "yellow": 205,
             "orange": 310,
             "red": 423
-          }
-        }
-      ]
-    },
-    {
-      "id": 71502,
-      "numero": 28,
-      "titulo": "INCREMENTO DEL CAUDAL DEL RÍO PIURA - ESTACIÓN PUENTE ÑACARA",
-      "estacion": "PUENTE ÑACARA",
-      "codigo_estacion": "47E0415A",
-      "rio": "PIURA",
-      "nivel_codigo": 2,
-      "nivel_nombre": "Moderada",
-      "nivel_color": "#ffff00",
-      "tendencia": "ascending",
-      "emision": "2027-01-01T23:34:00",
-      "vigencia_hasta": "2027-01-02T14:00:00",
-      "unidad": "m3/s",
-      "ultimo_valor": 558.09,
-      "ultima_hora": "2027-01-01T23:00:00",
-      "umbrales": {
-        "yellow": 500,
-        "orange": 800,
-        "red": 1100
-      },
-      "hidrograma_reciente": [
-        {
-          "date": "2027-01-01T00:00:00",
-          "value": 653.24,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T01:00:00",
-          "value": 674.38,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T02:00:00",
-          "value": 669.07,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T03:00:00",
-          "value": 655.87,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T04:00:00",
-          "value": 629.7,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T05:00:00",
-          "value": 580.83,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T06:00:00",
-          "value": 535.61,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T07:00:00",
-          "value": 510.95,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T08:00:00",
-          "value": 493.9,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T09:00:00",
-          "value": 479.41,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T10:00:00",
-          "value": 460.29,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T11:00:00",
-          "value": 446.1,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T12:00:00",
-          "value": 427.39,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T13:00:00",
-          "value": 408.9,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T14:00:00",
-          "value": 392.93,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T15:00:00",
-          "value": 381.63,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T16:00:00",
-          "value": 374.9,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T17:00:00",
-          "value": 368.2,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T18:00:00",
-          "value": 377.14,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T19:00:00",
-          "value": 365.98,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T20:00:00",
-          "value": 379.38,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T21:00:00",
-          "value": 392.93,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T22:00:00",
-          "value": 429.71,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
-          }
-        },
-        {
-          "date": "2027-01-01T23:00:00",
-          "value": 558.09,
-          "thresholds": {
-            "yellow": 500,
-            "orange": 800,
-            "red": 1100
           }
         }
       ]
